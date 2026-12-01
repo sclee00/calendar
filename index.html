@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="낚시배 빈자리">
+<meta name="theme-color" content="#1f5f99">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}.cal{touch-action:pan-y}.swl #grid{animation:swl .22s ease-out}.swr #grid{animation:swr .22s ease-out}@keyframes swl{from{transform:translateX(28px);opacity:.4}}@keyframes swr{from{transform:translateX(-28px);opacity:.4}}@media (prefers-reduced-motion:reduce){.swl *,.swr *{animation:none!important}}
+</style>
+<title>낚시배 빈자리 현황</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one month per view (Sun–Sat); date + tidal-range pill (blue→red) on top of each day; boats in a fixed order as species-shaped badges, green = seats, red = full, gray = cancelled */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#18232c; --muted:#6a7983; --line:#dde3e7; --past:#f8f9fa; --even:#f3f7fb; --even-past:#eef2f6; --sun:#fdf0f0; --sat:#edf3fd; --go:#e6f6ec; --evenov:rgba(70,80,90,.065);
+  --accent:#1f5f99; --accent-ink:#ffffff;
+  --open:#13a06e; --open-ink:#ffffff;
+  --full:#e0473a; --full-ink:#ffffff;
+  --cancel:#c3ccd2; --cancel-ink:#56656e;
+  --neutral:#8fa1ad; --neutral-ink:#ffffff;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f161b; --surface:#172129; --ink:#e4ebf0; --muted:#94a4af; --line:#27353e; --past:#131c22; --even:#1a252e; --even-past:#16212a; --sun:#2a1c20; --sat:#18233a; --go:#15302a; --evenov:rgba(255,255,255,.04);
+  --accent:#8cc0ef; --accent-ink:#0f161b;
+  --open:#2fbf8a; --open-ink:#06231a; --full:#ef6a5d; --full-ink:#2a0a06;
+  --cancel:#46545d; --cancel-ink:#c2ccd2; --neutral:#4b5d68; --neutral-ink:#e4ebf0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161b; --surface:#172129; --ink:#e4ebf0; --muted:#94a4af; --line:#27353e; --past:#131c22; --even:#1a252e; --even-past:#16212a; --sun:#2a1c20; --sat:#18233a; --go:#15302a; --evenov:rgba(255,255,255,.04);
+  --accent:#8cc0ef; --accent-ink:#0f161b;
+  --open:#2fbf8a; --open-ink:#06231a; --full:#ef6a5d; --full-ink:#2a0a06;
+  --cancel:#46545d; --cancel-ink:#c2ccd2; --neutral:#4b5d68; --neutral-ink:#e4ebf0; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:12px}
+.mycard{margin:10px 0 4px;border-radius:14px;padding:10px 12px;background:#fff7d6;border:2px solid #f5b301;color:#4a3a00;display:grid;gap:6px}
+.mycard[hidden]{display:none!important}
+.mycard b{font-size:15px}
+.mycard .mi{display:flex;flex-wrap:wrap;gap:6px}
+.mycard button{font:inherit;font-size:13px;font-weight:700;border:1.5px solid #f5b301;border-radius:999px;padding:4px 11px;background:#fff;color:#4a3a00;cursor:pointer}
+.mycard button.cx{border-color:#e0473a;color:#fff;background:#e0473a}
+.mycard small{font-size:11.5px;opacity:.8}
+.t.mine{position:relative;border-radius:7px;box-shadow:0 0 0 2.5px #f5b301}
+.t.mine::after{content:"★";position:absolute;top:-7px;right:-6px;font-size:11px;line-height:1;color:#f5b301;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.mybtn{font:inherit;font-size:12px;font-weight:700;border:1.5px solid #f5b301;border-radius:999px;padding:3px 9px;background:transparent;color:#a67800;cursor:pointer;white-space:nowrap}
+.mybtn.on{background:#f5b301;color:#fff}
+.row,.cal .t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.msheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.msheet>div{width:min(420px,100%);margin:0 8px 10px;display:grid;gap:8px}
+.msheet .grp{background:var(--surface);border-radius:14px;overflow:hidden;display:grid}
+.msheet .ttl{padding:10px 12px;font-size:12.5px;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)}
+.msheet button{font:inherit;font-size:16px;border:0;background:var(--surface);color:#1f5f99;padding:13px;cursor:pointer;border-top:1px solid var(--line)}
+.msheet .grp button:first-of-type{border-top:0}
+.msheet button.b{font-weight:700}
+.mybtn.cal{border-style:dashed;cursor:default}
+.newalert{margin:10px 0 4px;border-radius:14px;padding:10px 12px;background:linear-gradient(135deg,#ff8a00,#ff3d6e);color:#fff;box-shadow:0 6px 18px rgba(255,61,110,.35);display:grid;gap:8px}
+.newalert[hidden]{display:none!important}
+.newalert .nah{display:flex;gap:12px;align-items:center}
+.newalert .nah>div{flex:1;display:grid;gap:1px}
+.newalert strong{font-size:17px;letter-spacing:-.01em}
+.newalert small{font-size:12px;opacity:.92}
+.newalert .bell{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:#fff;color:#ff3d6e;display:grid;place-items:center;animation:ring 1.2s ease-in-out infinite;transform-origin:50% 10%}
+.newalert .bell svg{width:24px;height:24px}
+.newalert .bell b{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#1b1b1b;color:#fff;font-size:12px;line-height:20px;text-align:center}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(9deg)}40%{transform:rotate(-6deg)}50%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.newalert .bell{animation:none}}
+.newalert .naok{flex:none;font:inherit;font-size:12.5px;font-weight:600;border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.22);color:#fff;cursor:pointer}
+.nalist{display:flex;flex-wrap:wrap;gap:6px}
+.nalist button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:999px;padding:5px 11px;background:#fff;color:#c2185b;cursor:pointer}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.upd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.btn{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:6px 14px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.btn svg{width:15px;height:15px;flex:none}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:var(--surface);color:var(--accent);text-decoration:none}
+.btn.busy svg{animation:spin 1s linear infinite}
+.btn.busy{opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.btn.busy svg{animation:none}}
+.upd .err{color:var(--full)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--muted)}
+.meta>span{display:flex;gap:5px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.grad{width:110px;height:10px;border-radius:5px;display:inline-block}
+.bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.sitekey{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex:1 1 100%}
+.sitekey>span{font-size:12px;color:var(--muted);margin-right:2px}
+.sbtn{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);border:1px solid var(--line);background:var(--surface);padding:3px 10px;cursor:pointer;border-radius:8px}
+.sbtn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.sbtn[aria-pressed="mixed"]{border-style:dashed;border-color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex:1 1 100%;min-width:0}
+.kbtn{font:inherit;font-size:12.5px;color:var(--ink);border:1px solid var(--line);background:var(--surface);padding:2px 9px;cursor:pointer;border-radius:999px}
+.kbtn[aria-pressed="false"]{opacity:.35}
+.spkey{display:flex;gap:4px;flex-wrap:wrap}
+.spbtn{font:inherit;border:1px solid var(--line);background:var(--surface);padding:3px 8px;cursor:pointer;border-radius:999px;display:flex;align-items:center;line-height:0;min-height:32px}
+.spbtn[aria-pressed="false"]{opacity:.35}
+@media (max-width:520px){
+  .top{gap:6px}
+  .upd{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+  .upd #stamp{flex:1 1 100%}
+  .upd .btn{flex:1 1 0;justify-content:center;padding:7px 6px;font-size:12.5px;white-space:nowrap;min-width:0}
+  .upd .btn[hidden]{display:none!important}
+  .kbtn{font-size:12px;padding:2px 8px}
+}
+.fold{border-radius:10px}
+.fold>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--ink);padding:6px 2px;user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin:0 3px}
+.fold[open]>summary::before{transform:rotate(45deg)}
+.fold>summary .fs{font-weight:400;color:var(--muted);font-size:12px;white-space:normal}
+.fold>summary{white-space:nowrap}
+.setp .fold{min-width:0;width:100%}
+.fold>.meta,.fold>.bar{padding:2px 0 6px}
+.fold.notices[hidden]{display:none}
+.nbadge{background:#ff3d6e;color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 8px;animation:reblink 1.4s ease-in-out infinite}
+.nlist{display:grid;gap:10px;padding:2px 0 8px}
+.nlist .ns b{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
+.nlist a{display:block;font-size:13px;color:var(--ink);text-decoration:none;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);margin-bottom:4px;line-height:1.35}
+.nlist a.new{border-color:#ff3d6e;box-shadow:0 0 0 1px #ff3d6e inset}
+.nlist a.new::before{content:"새 공지";font-size:11px;font-weight:700;color:#fff;background:#ff3d6e;border-radius:6px;padding:0 5px;margin-right:6px}
+.nlist small{color:var(--muted);font-size:12px}
+.setp .fold{flex:1 1 100%;border-top:1px solid var(--line);padding-top:2px}
+.setp .fold:first-child{border-top:0}
+.fbody{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:2px 0 8px}
+.setp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.setp small{flex:1 1 100%;color:var(--muted);font-size:12px}
+.setp select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:var(--surface);color:var(--ink);padding:5px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.wbox{flex:1 1 100%;display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.wsw{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.wsw .muted{color:var(--muted);font-size:12px}
+.wform{display:grid;gap:8px}
+.wrules{display:grid;gap:8px}
+.wrule{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:7px;background:var(--surface)}
+.wrule>label.wh{display:flex;gap:6px;align-items:center;font-weight:600}
+.wrule>label.wh i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--open)}
+.wrule .wbody{display:grid;gap:7px}.wrule .wbody[hidden]{display:none!important}
+.wrule small{color:var(--muted);font-size:11.5px}
+.mini{font:inherit;font-size:11.5px;border:0;background:none;color:var(--accent,#1f5f99);padding:0 4px;cursor:pointer;text-decoration:underline}
+.wform[hidden]{display:none!important}
+.wform input[type=date],.wform select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.wrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.wrow>span{color:var(--muted);font-size:12px;min-width:44px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:2px 9px;cursor:pointer;line-height:20px}
+.chip[aria-pressed="false"]{opacity:.35}
+.kbtn.kall{font-weight:600;color:var(--accent);border-color:var(--accent)}
+.kbtn.kall[aria-pressed]{opacity:1}
+.tog{min-height:32px;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.tog[aria-pressed="true"]{background:var(--open);border-color:var(--open);color:var(--open-ink)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.t{position:relative;display:inline-block;width:30px;height:20px;flex:none;line-height:0}
+.t svg{width:100%;height:100%;overflow:visible}
+.t .shape{fill:var(--c)}
+.t text{fill:var(--ci);font-family:var(--f-body);font-weight:700;font-size:14px;letter-spacing:-1.2px}
+.t.open{--c:var(--open);--ci:var(--open-ink)} .t.full{--c:var(--full);--ci:var(--full-ink)}
+.t.cancel{--c:var(--cancel);--ci:var(--cancel-ink)} .t.neutral{--c:var(--neutral);--ci:var(--neutral-ink)}
+.t.wait .shape{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-dasharray:3.5 2.5}
+.t.wait text{fill:var(--muted)}
+.sw.dash{background:transparent;border:1.6px dashed var(--muted)}
+@keyframes reblink{0%,100%{opacity:1}50%{opacity:.15}}
+.t.reopen svg,.sw.blink{animation:reblink 1.4s ease-in-out infinite}
+.t.fresh svg,.sw.blink2{animation:reblink .45s steps(2,jump-none) infinite}
+.t.reopen .shape,.t.fresh .shape{stroke:var(--ink);stroke-width:2.5;paint-order:stroke}
+@media (prefers-reduced-motion:reduce){.t.reopen svg,.sw.blink,.t.fresh svg,.sw.blink2{animation:none}}
+.npv{display:grid;gap:8px;margin:10px 0}
+.npv div{display:grid;grid-template-columns:32px 1fr;gap:2px 10px;padding:10px 12px;border-radius:14px;background:rgba(245,245,247,.92);color:#111;box-shadow:0 6px 18px rgba(0,0,0,.18);font:13px/1.35 -apple-system,sans-serif}
+.npv i{grid-row:span 2;width:32px;height:32px;border-radius:8px;background:#1f5f99;color:#fff;font:700 15px/32px sans-serif;text-align:center;font-style:normal}
+.npv b{display:flex;justify-content:space-between}.npv b small{font-weight:400;color:#666}
+
+.tp{display:inline-flex;align-items:center;border-radius:999px;padding:0 6px;font-family:var(--f-mono);font-size:10.5px;font-weight:600;white-space:nowrap;line-height:16px;color:#fff;font-variant-numeric:tabular-nums}
+.ml{font-size:10px;color:var(--muted);white-space:nowrap}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);gap:8px}
+.mhead b{font-size:16px}
+.nav{display:flex;gap:4px;align-items:center}
+.nav button{font:inherit;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.nav button.today{width:auto;border-radius:999px;padding:0 12px;font-size:12.5px}
+.nav button:disabled{opacity:.3;cursor:default}
+.vsw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-right:2px}
+.nav .vsw button{width:auto;height:30px;border:0;border-radius:0;padding:0 11px;font-size:12.5px;background:var(--surface)}
+.nav .vsw button+button{border-left:1px solid var(--line)}
+.nav button{white-space:nowrap}
+/* 휴대폰: 제목은 윗줄, 보기·오늘·‹ › 버튼은 아랫줄에 한 줄로 */
+@media (max-width:520px){
+  .mhead{flex-wrap:wrap;row-gap:8px}
+  .mhead b{flex-basis:100%;white-space:nowrap}
+  .mhead .nav{flex-basis:100%;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+  .mhead .nav .vsw{flex:1;margin-right:0}
+  .nav .vsw button{flex:1;padding:0 6px;font-size:13px}
+  .nav button.today{padding:0 10px}
+}
+.nav .vsw button.on{background:var(--ink,#18232c);color:#fff}
+.cell .num.md{width:auto;padding:0 3px;white-space:nowrap}
+.cell.out{opacity:.45;cursor:default}
+.cell.blk{background:repeating-linear-gradient(135deg,var(--past) 0 7px,transparent 7px 14px),var(--surface)}
+.blkt{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:2px 6px}
+.cal.pickv .wk.hd{display:none}
+/* 골라 보기: 날짜를 '11/27 금'으로 크게 */
+.cal.pickv .cell .num{width:auto;height:auto;padding:1px 6px;font-size:15px;font-weight:800;border-radius:8px;white-space:nowrap}
+.cal.pickv .cell .wdl{font-size:13px;font-weight:700;color:var(--ink);margin-left:2px}
+.cal.pickv .cell.sun .wdl{color:#e0473a}.cal.pickv .cell.sat .wdl{color:#2f6fde}
+@media (max-width:520px){.cal.pickv .cell .num{font-size:12.5px;padding:1px 2px;letter-spacing:-.3px}.cal.pickv .cell .wdl{font-size:11.5px}}
+.cell .wdl{font-size:10.5px;color:var(--muted);margin-left:3px}
+.dows{display:flex;gap:6px;flex-wrap:wrap}.dows label{display:inline-flex;align-items:center;gap:3px;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 9px;font-size:12.5px}
+.chips button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:0 4px}
+.dayacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+/* 날짜 칸의 작은 버튼: 🚫 출조불가 · ⭐ 골라 보기 (켜져 있으면 늘 보이고, 꺼진 건 PC는 칸에 마우스를 올리거나 휴대폰은 날짜를 고르면 보임) */
+.cell{position:relative}.dact{position:absolute;top:3px;right:3px;display:inline-flex;gap:1px;z-index:1} /* 칸 모양을 바꾸지 않게 오른쪽 위에 겹쳐 둠 */
+.dact{font-size:10px;line-height:1;pointer-events:none}
+.cell .dn{cursor:pointer}.cell:not(.past) .num{text-decoration:underline dotted transparent}.cell:not(.past) .dn:hover .num{text-decoration-color:var(--muted)}
+.blkt{max-width:100%;box-sizing:border-box}.blkn{display:block;font:inherit;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* 이유: 출조불가 아랫줄, 같은 글자 크기 */
+.swatch{display:flex;gap:6px;align-items:center;padding:0 12px 10px;flex-wrap:wrap}.swatch b{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:0 0 0 1px var(--line)}.swatch b.on{border-color:var(--ink)}
+.msheet .note{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}.msheet .note input{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.pickempty{grid-column:1/-1;padding:30px 16px;text-align:center;color:var(--muted)}
+.nav svg{width:16px;height:16px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wk.hd div{font-size:11px;color:var(--muted);text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.wk.hd div:first-child{color:var(--full)} .wk.hd div:last-child{color:var(--accent)}
+.cell{font:inherit;color:inherit;text-align:left;background:var(--surface);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:96px;padding:5px 4px 7px;display:flex;flex-direction:column;gap:5px;cursor:pointer;min-width:0}
+.cell:nth-child(7n){border-right:0}
+.cell.blank{background:var(--past);cursor:default}
+/* 칸 음영: 일요일 옅은 빨강 · 토요일 옅은 파랑 · 출조일(내 예약) 옅은 초록 · 지난 날 회색 · 짝수 달(4주·골라 보기) 옅은 회색을 덧씌움 */
+.cell.sun{background-color:var(--sun)}.cell.sat{background-color:var(--sat)}.cell.go{background-color:var(--go)}
+.cell.past{background-color:var(--past)}
+.cell.even{background-image:linear-gradient(var(--evenov),var(--evenov))}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.dn{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.wx{display:flex;align-items:center;gap:3px;font-size:10.5px;line-height:1.1;white-space:nowrap;overflow:hidden;min-width:0}
+.wx .wi{font-size:12px}
+.wx .wt{font-weight:700;font-variant-numeric:tabular-nums}
+.wx .wt i{font-style:normal;font-weight:400;color:var(--muted)}
+.wx .ww{border-radius:4px;padding:0 3px;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.wx .ww small{font-size:8.5px;font-weight:600;opacity:.9}
+.num{font-family:var(--f-mono);font-size:13px;font-weight:600;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;font-variant-numeric:tabular-nums;flex:none}
+.cell.past .num{color:var(--muted);font-weight:500}
+.sun .num{color:var(--full)} .sat .num{color:var(--accent)}
+.cell.today .num{background:var(--accent);color:var(--accent-ink)}
+.tiles{display:flex;flex-wrap:wrap;gap:2px 1px}
+.cnt{font-size:11px;color:var(--muted);padding:0 2px}
+@media (max-width:520px){
+  .cell{min-height:84px;padding:3px 1px 5px;gap:3px}
+  .dn{gap:2px}.ml{display:none}
+  .blkt{font-size:9.5px;padding:1px 2px;white-space:nowrap;letter-spacing:-.3px;margin-top:3px}.dact{top:2px;right:1px;font-size:9px}
+  .wx{font-size:9.5px;gap:1px;justify-content:space-between}.wx .wi{font-size:10px}.wx .ww{padding:0 2px}.wx .ww small,.wx .wlo{display:none} /* 폰: 아이콘·최고기온·풍속만 */
+  .tp{font-size:9px;padding:0 3px;line-height:13px}
+  .tiles .t{width:22px;height:15px}
+}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:2px}
+.panel h2{margin:0;font-size:17px}
+.tideinfo{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 8px;flex-wrap:wrap}
+.row{display:flex;align-items:center;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:13px}
+.row .nm{flex:1;min-width:0;display:grid}
+.row .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm small{color:var(--muted);font-size:11.5px}
+.row a{color:var(--accent);display:flex}
+.row a svg{width:16px;height:16px}
+.none{font-size:13px;color:var(--muted);margin:0}
+.foot{font-size:12px;color:var(--muted);margin:0}
+.foot a{color:var(--accent)}
+.notice{font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:0}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>낚시배 빈자리 현황</h1>
+    <div class="upd">
+      <span id="stamp">예약 현황을 불러오는 중…</span>
+      <button class="btn" id="refresh" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>새로고침</span></button>
+      <button class="btn ghost" id="ackBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg><span>깜빡임 리셋</span></button>
+      <a class="btn ghost" id="check" href="#"><span>지금 확인</span></a>
+      <button class="btn ghost" id="setBtn" type="button" hidden aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>설정</span></button>
+    </div>
+  </div>
+  <div class="mycard" id="myCard" hidden></div>
+  <div class="newalert" id="newAlert" hidden role="status" aria-live="polite">
+    <div class="nah"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="naCount">1</b></span>
+      <div><strong id="naTitle">새로 열린 예약</strong><small id="naSub"></small></div>
+      <button type="button" class="naok" id="naOk">확인함</button></div>
+    <div class="nalist" id="naList"></div>
+  </div>
+  <p class="notice" id="notice" hidden></p>
+  <div class="setp" id="setPanel" hidden>
+    <details class="fold" id="fold-view"><summary>화면 표시 <small class="fs" id="sumView"></small></summary><div class="fbody">
+      <label><input type="checkbox" id="showWx"> 날짜 아래 날씨·기온·바람(인천) 표시</label>
+      <span style="flex-basis:100%;margin-top:6px"><b>칸 음영</b> <small>색을 고르고 막대로 진하기를 바꿔요</small></span>
+      <div id="toneBox" style="flex-basis:100%;display:grid;grid-template-columns:auto auto minmax(120px,240px) auto;justify-content:start;gap:6px 10px;align-items:center"></div>
+      <span style="flex-basis:100%"><button id="toneReset" type="button">음영 기본값으로</button></span>
+      <small style="flex-basis:100%">앞으로 16일까지만 나와요(기상 예보 범위). 바람은 그날 최대 풍속: <b style="color:#13a06e">약</b> 4m/s 미만 · <b style="color:#c9a000">보통</b> 4~7 · <b style="color:#e8780c">강</b> 7~10 · <b style="color:#e0473a">매우 강</b> 10 이상</small>
+    </div></details>
+    <details class="fold" id="fold-blk"><summary>출조불가 날 <small class="fs" id="sumBlk"></small></summary><div class="fbody">
+      <span style="flex-basis:100%">매주 출조불가인 요일</span>
+      <div class="dows" id="blkWd" style="flex-basis:100%"></div>
+      <label style="flex-basis:100%">요일 반복 이유 <input id="blkWdNote" maxlength="40" placeholder="예: 근무" style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;width:12em"> <select id="blkWdColor" aria-label="이유 글자색"></select></label>
+      <span style="flex-basis:100%">출조불가인 날짜</span>
+      <div class="chips" id="blkDays" style="flex-basis:100%"></div>
+      <div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="date" id="blkAdd"> ~ <input type="date" id="blkAddTo" title="끝 날짜 (하루만이면 비워 두기)"> <input id="blkAddNote" maxlength="40" placeholder="이유 (선택)" style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;width:9em"> <select id="blkAddColor" aria-label="이유 글자색"></select> <button type="button" class="mini" id="blkAddBtn">더하기</button></div>
+      <small style="flex-basis:100%">달력에서 날짜 칸을 꾹 누르면(PC: 오른쪽 클릭) 바로 표시·해제할 수 있어요. 출조불가 날은 선사 사이트를 읽지 않고(칸피싱·제일·시크릿버스는 그 날 페이지를 건너뜀), 빈자리 알림도 보내지 않아요.</small>
+    </div></details>
+    <details class="fold" id="fold-pick"><summary>골라 보기 <small class="fs" id="sumPick"></small></summary><div class="fbody">
+      <span style="flex-basis:100%">보여 줄 요일</span>
+      <div class="dows" id="pickWd" style="flex-basis:100%"></div>
+      <span style="flex-basis:100%">더 보여 줄 날짜</span>
+      <div class="chips" id="pickDays" style="flex-basis:100%"></div>
+      <div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="date" id="pickAdd"> ~ <input type="date" id="pickAddTo" title="끝 날짜 (하루만이면 비워 두기)"> <button type="button" class="mini" id="pickAddBtn">더하기</button></div>
+      <label>기간 <select id="pickWeeks"><option value="4">4주</option><option value="8">8주</option><option value="12">12주</option><option value="16">16주</option></select></label>
+      <small style="flex-basis:100%">달력 위 '골라 보기'를 누르면 오늘부터 정한 기간 안에서 고른 요일과 날짜만 모아 보여 줘요(출조불가 날은 빠짐). 날짜 칸을 꾹 눌러(PC: 오른쪽 클릭) 넣고 뺄 수도 있어요.</small>
+    </div></details>
+    <details class="fold" id="fold-ahead"><summary>확인 기간·방식 <small class="fs" id="sumAhead"></small></summary><div class="fbody">
+    <span>처음 열 때 확인할 기간</span>
+    <select id="aheadSel" aria-label="확인 기간"></select>
+    <small>짧을수록 빠릅니다. 그 뒤 달은 캘린더를 넘기면 그때 확인해요.</small>
+    <span>확인 방식</span>
+    <select id="modeSel" aria-label="확인 방식"><option value="fast">빠른 모드 — 그림 속 어종은 읽지 않음</option><option value="normal">보통 모드 — 그림 속 어종도 읽음(OCR)</option></select>
+    <small>빠른 모드는 그림(포스터)으로만 올라온 어종을 새로 읽지 않아 확인이 빨라요. 전에 읽어 둔 그림은 그대로 어종이 나와요. 보통 모드는 새 그림이 있으면 글자를 읽느라 그만큼 오래 걸려요.</small>
+    </div></details>
+    <details class="fold" id="fold-web" hidden><summary>GitHub 연결 (웹 올리기·아이폰↔PC 동기화) <small class="fs" id="sumWeb"></small></summary><div class="fbody">
+      <span id="webState" style="flex-basis:100%"></span>
+      <span style="flex-basis:100%"><b>동기화</b> · <small id="syncState">확인 중…</small> <button id="syncUndo" style="display:none"></button></span>
+      <div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sbtn" id="webSet">토큰 넣기</button><button type="button" class="mini" id="webOff">끄기(토큰 지우기)</button></div>
+      <small style="flex-basis:100%">토큰을 넣어 두면 ① 확인할 때마다 그 결과를 sclee00.github.io/calendar 에도 올리고(칸피싱·제일바다낚시까지 최신), ② 출조불가·골라 보기·내 예약·빈자리 알림·선사·배 필터 같은 설정을 아이폰과 PC가 서로 맞춰요. 아이폰과 PC에 <b>같은 토큰</b>을 넣으세요. 설정 내용은 그 토큰으로 암호화해서 저장해요. 'calendar' 저장소의 Contents 읽기·쓰기 권한만 있는 GitHub 토큰이면 돼요.</small>
+    </div></details>
+    <details class="fold" id="fold-sites" hidden><summary>선사 관리 <small class="fs" id="sumSites"></small></summary><div class="fbody">
+      <div id="siteList" style="flex-basis:100%;display:flex;flex-direction:column;gap:10px"></div>
+      <div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <input id="siteUrl" type="url" inputmode="url" autocapitalize="off" placeholder="선사 예약 사이트 주소 (예: ○○.sunsang24.com)" style="flex:1;min-width:210px;font:inherit;padding:6px 8px;border:1px solid var(--line,#ccd5dc);border-radius:8px">
+        <button id="siteFind" type="button" class="sbtn">배 찾기</button>
+      </div>
+      <div id="siteFound" style="flex-basis:100%"></div>
+      <div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button id="siteSave" type="button" class="sbtn" disabled>바꾼 내용 저장하고 다시 확인</button>
+        <button id="siteReset" type="button" class="mini">기본 선사로 되돌리기</button>
+      </div>
+      <small style="flex-basis:100%">선상24(○○.sunsang24.com) 예약 사이트나, 칸피싱·제일바다낚시와 같은 예약 프로그램(주소에 index.php?mid=bk)을 쓰는 선사를 더할 수 있어요. 주소를 넣고 '배 찾기'를 누르면 그 사이트의 배를 찾아 보여 줘요.</small>
+    </div></details>
+    <details class="fold" id="fold-widget" hidden><summary>홈 화면 위젯 <small class="fs" id="sumWidget"></small></summary><div class="fbody">
+      <span style="flex-basis:100%">위젯 달력에 합산할 배 <button type="button" id="wAll" class="mini">전체</button> <button type="button" id="wNone" class="mini">해제</button></span>
+      <div id="wSites" style="display:flex;flex-direction:column;gap:6px;flex-basis:100%"></div>
+      <small style="flex-basis:100%">고른 배들의 남은 자리를 날짜마다 합해서 보여 줘요(석). 위젯은 아이폰이 정한 때(대략 한 시간마다) 새로 그려져요.</small>
+    </div></details>
+    <details class="fold" id="fold-mine"><summary>내 예약 <small class="fs" id="sumMine"></small></summary><div class="fbody">
+      <small style="flex-basis:100%">캘린더나 아래 배 목록에서 배를 꾹 누르면(PC는 오른쪽 클릭) 내 예약으로 표시·해제돼요. 내 예약 배가 출조 취소되면 알림, 출조 전날에도 알림을 보내요.</small>
+      <label id="mineCalAddL" hidden><input type="checkbox" id="mineCalAdd"> 내 예약을 아이폰 캘린더에 일정으로 추가</label>
+      <label id="mineCalReadL" hidden><input type="checkbox" id="mineCalRead"> 아이폰 캘린더에서 배 이름이 들어간 일정을 내 예약으로 표시</label>
+    </div></details>
+    <details class="fold" id="fold-watch"><summary>빈자리 알림 <small class="fs" id="sumWatch"></small></summary><div class="fbody">
+    <div class="wbox" id="wBox">
+      <label class="wsw"><input type="checkbox" id="wOn"> <b>빈자리 알림</b> <span class="muted">내가 확인하지 않아도 정해 둔 간격으로 확인하고 알려줘요</span></label>
+      <div class="wform" id="wForm">
+        <label>확인 간격 <select id="wInt"><option value="30">30분</option><option value="60">1시간</option><option value="120">2시간</option><option value="180">3시간</option><option value="360">6시간</option><option value="720">12시간</option><option value="1440">24시간</option><option value="2880">48시간</option><option value="custom">직접 입력…</option></select></label>
+        <label>알림 소리 <select id="wSound"><option value="default">기본 알림음</option><option value="piano_success">피아노 멜로디</option><option value="event">차임 멜로디</option><option value="complete">완료 멜로디</option><option value="accept">딩동</option><option value="alert">경보음(길게)</option><option value="off">소리 없음</option></select> <button type="button" class="mini" id="wSoundTest">들어 보기</button></label>
+        <label id="wIntCustom" hidden><input id="wIntMin" type="number" min="10" max="10080" step="5" inputmode="numeric" style="width:6em;font:inherit;padding:3px 6px"> 분마다 <small class="muted">(10분~7일)</small></label>
+        <div id="wRules" class="wrules"></div>
+      </div>
+      <button class="btn" id="wSave" type="button"><span>알림 설정 저장</span></button>
+      <button class="btn ghost" id="wTest" type="button"><span>알림·깜빡임 미리보기</span></button>
+      <small>앱을 닫아 둔 동안에도 확인하려면 단축어 앱의 '자동화'에 이 스크립트를 정해 둔 시각마다 실행하도록 넣어 두세요(그때는 이 간격 대신 자동화 시각에 확인). 홈 화면에 Scriptable 위젯을 두면 iOS가 위젯을 새로 고칠 때도 확인해요.</small>
+    </div>
+    </div></details>
+  </div>
+  <details class="fold notices" id="fold-notice" hidden><summary>선사 공지사항 <span class="nbadge" id="nBadge" hidden></span><small class="fs" id="sumNotice"></small></summary><div class="nlist" id="noticeBox"></div></details>
+  <details class="fold" id="fold-meta"><summary>범례</summary><div class="meta" id="meta"></div></details>
+  <details class="fold" id="fold-bar"><summary>필터 <small class="fs" id="sumBar"></small></summary><div class="bar">
+    <button class="tog" id="onlyOpen" aria-pressed="false" type="button">자리 있는 배만</button>
+    <div class="sitekey" id="siteKey" role="group" aria-label="사이트"></div>
+    <div class="spkey" id="spKey" role="group" aria-label="어종"></div>
+    <div class="key" id="key" role="group" aria-label="선박"></div>
+  </div></details>
+
+  <div class="main">
+    <div class="cal">
+      <div class="mhead">
+        <b id="mtitle"></b>
+        <div class="nav">
+          <span class="vsw" role="group" aria-label="보기"><button type="button" data-v="month">월</button><button type="button" data-v="4w">4주</button><button type="button" data-v="pick">골라 보기</button></span>
+          <button class="today" id="goToday" type="button">오늘</button>
+          <button id="prev" aria-label="이전 달" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button id="next" aria-label="다음 달" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="wk hd"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div class="wk" id="grid"></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <p class="foot">20인승 16척 · 정해진 시간마다 자동으로 확인하지 않습니다. '지금 확인'을 누르면 아이폰의 Scriptable 앱이 열리면서 아이폰이 직접 네 선사 예약 화면을 한 번 읽어 옵니다(컴퓨터·Claude 필요 없음). 예약 전에는 선사 페이지에서 한 번 더 확인하세요. 어종이 그림(포스터)으로만 올라온 날은 앱이 그림 속 글자를 읽어 어종을 가려냅니다(OCR). 고저차: 인천, 그날 가장 높은 만조 − 가장 낮은 간조(국립해양조사원 자료, <a href="https://www.badatime.com/158/daily/2026-10-01" target="_blank" rel="noopener">바다타임</a>).</p>
+</div>
+
+<script>
+const TIDE={"2026-10":[["12물",802],["13물",700],["조금",573],["무시",454],["1물",306],["2물",461],["3물",584],["4물",709],["5물",801],["6물",857],["7물",886],["8물",883],["9물",852],["10물",801],["11물",733],["12물",648],["13물",546],["조금",432],["무시",327],["1물",195],["2물",310],["3물",413],["4물",548],["5물",685],["6물",790],["7물",878],["8물",922],["9물",923],["10물",884],["11물",810],["12물",708]],"2026-11":[["13물",590],["조금",488],["무시",357],["1물",466],["2물",533],["3물",641],["4물",744],["5물",808],["7물",834],["8물",830],["9물",805],["10물",767],["11물",718],["12물",659],["13물",588],["조금",507],["무시",424],["1물",358],["2물",288],["3물",382],["4물",509],["5물",655],["6물",777],["7물",864],["8물",909],["9물",916],["10물",890],["11물",837],["12물",760],["13물",666]],"2026-12":[["조금",566],["무시",481],["1물",442],["2물",494],["3물",573],["4물",648],["5물",704],["6물",738],["7물",750],["8물",748],["9물",737],["10물",720],["11물",694],["12물",659],["13물",610],["조금",544],["무시",467],["1물",418],["2물",418],["3물",493],["4물",603],["5물",713],["6물",805],["7물",871],["8물",910],["9물",919],["10물",898],["11물",845],["12물",755],["13물",639],["조금",547]],"2027-01":[["무시",486],["1물",452],["2물",465],["3물",516],["4물",579],["5물",635],["6물",679],["7물",712],["8물",736],["9물",752],["10물",755],["11물",742],["12물",706],["13물",641],["조금",575],["무시",520],["1물",480],["2물",472],["3물",526],["4물",632],["5물",750],["6물",855],["7물",931],["8물",967],["9물",957],["10물",900],["11물",801],["12물",718],["13물",630],["조금",526],["무시",423]],"2027-02":[["1물",365],["2물",390],["3물",469],["4물",558],["5물",637],["6물",704],["7물",756],["8물",792],["9물",808],["10물",797],["11물",755],["12물",710],["13물",671],["조금",604],["무시",516],["1물",443],["2물",463],["3물",582],["4물",731],["5물",860],["6물",945],["7물",977],["8물",955],["9물",891],["10물",850],["11물",778],["12물",679],["13물",558]],"2027-03":[["조금",424],["무시",312],["1물",299],["2물",387],["3물",499],["4물",604],["5물",692],["7물",760],["8물",804],["9물",817],["10물",807],["11물",812],["12물",788],["13물",730],["조금",638],["무시",522],["1물",424],["2물",443],["3물",573],["4물",720],["5물",837],["6물",902],["7물",913],["8물",914],["9물",903],["10물",859],["11물",787],["12물",692],["13물",576],["조금",446],["무시",320]],"2027-04":[["1물",264],["2물",333],["3물",450],["4물",564],["5물",663],["6물",741],["7물",807],["8물",817],["9물",863],["10물",860],["11물",822],["12물",751],["13물",649],["조금",533],["무시",449],["1물",463],["2물",577],["3물",695],["4물",779],["5물",841],["6물",878],["7물",828],["8물",865],["9물",824],["10물",763],["11물",687],["12물",595],["13물",491],["조금",386],["무시",310]],"2027-05":[["1물",321],["2물",420],["3물",529],["4물",633],["5물",746],["7물",827],["8물",873],["9물",797],["10물",876],["11물",838],["12물",774],["13물",688],["조금",592],["무시",515],["1물",498],["2물",560],["3물",629],["4물",719],["5물",780],["6물",808],["7물",807],["8물",705],["9물",773],["10물",737],["11물",691],["12물",634],["13물",566],["조금",490],["무시",415],["1물",377],["2물",417]],"2027-06":[["3물",502],["4물",624],["5물",732],["6물",815],["7물",868],["8물",780],["9물",892],["10물",877],["11물",835],["12물",767],["13물",678],["조금",578],["무시",521],["1물",525],["2물",575],["3물",635],["4물",687],["5물",722],["6물",740],["7물",744],["8물",653],["9물",737],["10물",723],["11물",697],["12물",658],["13물",599],["조금",522],["무시",465],["1물",437],["2물",499]],"2027-07":[["3물",589],["4물",694],["5물",789],["7물",867],["8물",800],["9물",937],["10물",944],["11물",915],["12물",845],["13물",739],["조금",617],["무시",515],["1물",435],["2물",487],["3물",530],["4물",594],["5물",654],["6물",702],["7물",736],["8물",675],["9물",766],["10물",773],["11물",762],["12물",730],["13물",672],["조금",602],["무시",524],["1물",479],["2물",402],["3물",537],["4물",651]],"2027-08":[["5물",778],["7물",890],["8물",966],["9물",916],["10물",996],["11물",956],["12물",867],["13물",747],["조금",623],["무시",490],["1물",359],["2물",390],["3물",434],["4물",524],["5물",614],["6물",688],["7물",743],["8물",780],["9물",750],["10물",806],["11물",794],["12물",754],["13물",706],["조금",632],["무시",544],["1물",462],["2물",344],["3물",493],["4물",633],["5물",786],["6물",907]],"2027-09":[["7물",981],["8물",956],["9물",984],["10물",923],["11물",834],["12물",731],["13물",604],["조금",464],["무시",345],["1물",227],["2물",358],["3물",462],["4물",569],["5물",660],["6물",728],["7물",775],["8물",783],["9물",808],["10물",811],["11물",787],["12물",735],["13물",653],["조금",546],["무시",445],["1물",317],["2물",484],["3물",626],["4물",771],["5물",875],["7물",933]],"2027-10":[["8물",956],["9물",948],["10물",901],["11물",823],["12물",720],["13물",599],["조금",462],["무시",335],["1물",199],["2물",298],["3물",387],["4물",497],["5물",612],["6물",705],["7물",775],["8물",829],["9물",855],["10물",852],["11물",817],["12물",755],["13물",666],["조금",559],["무시",469],["1물",353],["2물",490],["3물",593],["4물",719],["5물",826],["7물",897],["8물",920],["9물",903]]};
+const MONTHS=Object.keys(TIDE);
+const DEFAULT_ORDER=[
+ ["루키나 2호","luk","루2"],["루키나호","luk","루1"],["팀에프원","dy","에원"],["팀에프투","dy","에투"],["고트호","dy","고트"],
+ ["와이파이호","khan","와이"],["욜로호","khan","욜로"],["시크릿호","khan","시크"],["베스트1호","khan","베1"],["베스트3호","khan","베3"],["제트호","khan","제트"],["왕만두호","khan","왕만"],
+ ["모비딕호","jeil","모비"],["마루호","jeil","마루"],["스모키호","jeil","스모"],["로또호","jeil","로또"],
+ ["전국 시크릿 블랙","secret","블랙"],["전국 시크릿 레드","secret","레드"],["전국 시크릿 3호","secret","3호"]]; // 시크릿 피싱 클럽: 낚시 버스(버스 아이콘)
+// 기본 선사 (아이폰 앱·PC 버전에서 선사를 더하거나 빼면 그 목록(window.__sites / 저장된 설정)을 쓴다)
+const DEFAULT_SITES=[
+ {id:"lukina",label:"루키나",kind:"ss",host:"lukina.sunsang24.com"},{id:"dy",label:"동양낚시마트",kind:"ss",host:"dyfishing.sunsang24.com"},
+ {id:"khan",label:"칸피싱",kind:"tf",step:8,host:"khanfishing.com"},{id:"jeil",label:"제일바다낚시",kind:"tf",step:4,host:"jnaksi.com"},
+ {id:"secret",label:"시크릿 버스",kind:"bus",step:8,host:"secretbus.thefishing.kr"}];
+const UID=id=>id==="lukina"?"luk":id; // 화면 안에서 쓰는 선사 이름표
+const abOf=n=>{const t=String(n).replace(/\s+/g,"").replace(/호$/,"");return t.slice(0,2)||"배"};
+DEFAULT_SITES.forEach(x=>{x.boats=DEFAULT_ORDER.filter(o=>o[1]===UID(x.id)).map(o=>({name:o[0],ab:o[2]}))});
+const SITES_IN=(()=>{const a=window.__sites||(window.__settings&&window.__settings.sites);return Array.isArray(a)&&a.some(x=>x&&x.host&&x.boats&&x.boats.length)?a.filter(x=>x&&x.host&&x.boats&&x.boats.length):null})();
+const SITE_DEFS=(SITES_IN||DEFAULT_SITES).map(x=>({...x,boats:x.boats.map(b=>typeof b==="string"?{name:b}:b)}));
+const ORDER=SITE_DEFS.flatMap(x=>x.boats.map(b=>{const d=DEFAULT_ORDER.find(o=>o[0]===b.name);return[b.name,UID(x.id),b.ab||(d&&d[2])||abOf(b.name)]}));
+const KIND={},U={},HOST={},SITE_LABEL={};
+SITE_DEFS.forEach(x=>{const u=UID(x.id);KIND[u]=x.kind;HOST[u]="https://"+x.host;SITE_LABEL[u]=x.label||x.host;U[u]=x.kind==="ss"?`https://${x.host}/ship/schedule_fleet`:`https://${x.host}/index.php?mid=bk`});
+const BOATS=ORDER.map(([name,u,ab],id)=>({id,name,u,ab,bus:KIND[u]==="bus"}));
+// 고른 날짜·배로 바로 가는 주소 (선상24: 그 일정의 예약 화면, 없으면 그 달 일정표)
+const PA={"와이파이호":5264,"욜로호":5725,"시크릿호":5342,"베스트1호":5339,"베스트3호":5340,"제트호":5341,"왕만두호":5283,"모비딕호":4465,"마루호":6233,"스모키호":6232,"로또호":6362,"전국 시크릿 블랙":3199,"전국 시크릿 레드":3201,"전국 시크릿 3호":6136}; // 더피싱 배 번호
+SITE_DEFS.forEach(x=>x.boats.forEach(b=>{if(b.pa&&!PA[b.name])PA[b.name]=b.pa}));
+function bookUrl(b,mk,d,s){
+  const M=monthBoats(mk)[b.name]||{},no=M.no&&M.no[d-1];
+  if(KIND[b.u]==="ss"){
+    if(no&&s==="open")return `${HOST[b.u]}/mypage/reservation_ready/${no}`;
+    return `${U[b.u]}/${mk.replace("-","")}`;
+  }
+  // 칸피싱·제일·시크릿 버스: 예약 목록에서 그 배(버스)만, 그 날짜부터 보이게
+  return `${U[b.u]}&year=${mk.slice(0,4)}&month=${mk.slice(5)}&day=${pad(d)}`+(PA[b.name]?`&mode=list&PA_N_UID=${PA[b.name]}#list`:"#list");
+}
+const SP={j:"주꾸미·갑오징어",f:"광어·우럭 등 물고기",u:"어종 미표기"};
+const spOf=c=>c==="f"?"f":c==="u"?"u":"j"; // 갑오징어(g)는 주꾸미 아이콘으로 통합, u는 사이트에 어종이 없음
+const SHAPE={
+  g:{d:"M2 16C2 7.5 10 5 19 5S33 8 35 12L46 9.5 40 14 47 16 40 18 46 22.5 35 20C33 24 28 27 19 27S2 24.5 2 16Z",tx:18,ty:16.5},
+  j:{d:"M9 17C7 7 15 2 24 2S41 7 39 17L41 25Q43 30 39 29L35 22 32 30Q30 31 29 29L27 22 24 30 21 22 19 29Q18 31 16 30L13 22 9 29Q5 30 7 25Z",tx:24,ty:12},
+  f:{d:"M3 16C9 5 25 3 35 13L45 6 43 16 45 26 35 19C25 29 9 27 3 16Z",tx:19,ty:16.5},
+  u:{d:"M2 17H46L40 28H8Z M23 4V17H25V4Z M25 5L38 15H25Z",tx:24,ty:22},
+  bus:{d:"M4 7Q4 3 8 3H40Q44 3 44 7V23Q44 25 42 25H6Q4 25 4 23Z M9 28.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z M32 28.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z",tx:24,ty:14}
+};
+// tidal range color: green (small) → red (large)
+const RMIN=200,RMAX=950;
+const rcol=v=>{const t=Math.max(0,Math.min(1,(v-RMIN)/(RMAX-RMIN)));return `hsl(${Math.round(140-140*t)} 72% ${Math.round(34+6*Math.sin(t*Math.PI))}%)`};
+const WD=["일","월","화","수","목","금","토"];
+const LBL={open:"자리 있음",full:"마감",cancel:"출조 취소",wait:"일정만 있음 · 예약창 안 열림"};
+const status=v=>v===null||v===undefined?null:v==="x"?"cancel":v==="w"?"wait":v>0?"open":"full";
+const pad=n=>String(n).padStart(2,"0");
+const now=new Date();const TODAY=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+let _onSaved=null;try{_onSaved=JSON.parse(localStorage.getItem("boatsOn")||"null")}catch(e){}
+let _spSaved=null;try{_spSaved=JSON.parse(localStorage.getItem("spFilter")||"null")}catch(e){}
+const st={on:new Set(BOATS.map(b=>b.id)),m:Math.max(0,MONTHS.indexOf(TODAY.slice(0,7))),day:now.getDate(),only:false,sp:new Set(["j","f","u"]),seats:{},status:null,loaded:false};
+let _offSaved=null;try{_offSaved=JSON.parse(localStorage.getItem("boatsOff")||"null")}catch(e){}
+if(Array.isArray(_offSaved))st.on=new Set(BOATS.filter(b=>!_offSaved.includes(b.name)).map(b=>b.id));
+else if(Array.isArray(_onSaved))st.on=new Set(BOATS.filter(b=>_onSaved.includes(b.name)||!DEFAULT_ORDER.some(o=>o[0]===b.name)).map(b=>b.id));
+if(window.__startYm&&MONTHS.includes(window.__startYm)){st.m=MONTHS.indexOf(window.__startYm);st.day=window.__startYm===TODAY.slice(0,7)?now.getDate():1} // 위젯을 눌러 열면 그 달로
+if(Array.isArray(_spSaved)){const v=[...new Set(_spSaved.map(spOf))];if(v.length){st.sp=new Set(v);if(!_spSaved.includes("u"))st.sp.add("u")}}
+
+function badge(b,cls,sp,title,style="",attrs=""){
+  const S=b.bus?SHAPE.bus:(SHAPE[sp]||SHAPE.j);
+  return `<span class="t ${cls}" title="${title}"${style?` style="${style}"`:""}${attrs?" "+attrs:""}><svg viewBox="0 0 48 32" aria-hidden="true"><path class="shape" d="${S.d}"/>`+
+    (b.ab?`<text x="${S.tx}" y="${S.ty}" text-anchor="middle" dominant-baseline="central">${b.ab}</text>`:"")+`</svg></span>`;
+}
+const LINK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const monthBoats=mk=>(st.seats[mk]&&st.seats[mk].boats)||{};
+const cellRows=(mk,d)=>{if(`${mk}-${pad(d)}`<TODAY)return[];const M=monthBoats(mk),R=(st.seats[mk]&&st.seats[mk].reopen)||{},O=(st.seats[mk]&&st.seats[mk].opened)||{};return BOATS.filter(b=>st.on.has(b.id)&&M[b.name]).map(b=>{const B=M[b.name],s=status(B.s[d-1]),k=`${mk}|${b.name}|${d}`;
+  const re=s==="open"&&String(R[b.name]||"")[d-1]==="1"&&!ACK.has(k),nw=!re&&s==="open"&&String(O[b.name]||"")[d-1]==="1"&&!ACK.has(k);
+  return{b,s,re,nw,mk,d,sp:spOf((B.sp||"")[d-1]),fn:(B.fn||[])[d-1]||""}}).filter(r=>r.s&&st.sp.has(r.sp))};
+// 시크릿 버스는 출조 설명에서 뽑은 어종 이름을, 나머지는 어종 분류를 보여 준다
+const spText=r=>r.fn||SP[r.sp];
+const flagCls=r=>(r.re?" reopen":r.nw?" fresh":"")+(isMine(r.mk,r.b.name,r.d)?" mine":"");
+// ── 내 예약: 직접 표시(★) + 아이폰 캘린더에서 읽은 일정(배 이름이 들어간 일정) ──
+let MINE=new Set();try{MINE=new Set(window.__mine||(window.__settings&&window.__settings.mine)||JSON.parse(localStorage.getItem("mine")||"[]"))}catch(e){}
+const MINE_CAL=new Set(window.__mineCal||[]);
+const isMine=(mk,name,d)=>MINE.has(`${mk}|${name}|${d}`)||MINE_CAL.has(`${mk}|${name}|${d}`);
+function saveMine(changed,on){syncTouch("mine");try{localStorage.setItem("mine",JSON.stringify([...MINE]))}catch(e){}
+  if(IN_APP)location.href="fishing://mine?list="+encodeURIComponent(JSON.stringify([...MINE]))+"&key="+encodeURIComponent(changed||"")+"&on="+(on?1:0)}
+function toggleMine(k){const on=!MINE.has(k);on?MINE.add(k):MINE.delete(k);saveMine(k,on);render()}
+function myCard(){
+  const box=document.getElementById("myCard");const all=[...new Set([...MINE,...MINE_CAL])].map(k=>{const[mk,name,d]=k.split("|");return{k,mk,name,d:+d}})
+    .filter(x=>`${x.mk}-${pad(x.d)}`>=TODAY).sort((a,b)=>(a.mk+pad(a.d)).localeCompare(b.mk+pad(b.d)));
+  box.hidden=!all.length;if(!all.length)return;
+  const t0=new Date(TODAY+"T00:00:00");
+  box.innerHTML=`<b>★ 내 예약</b><div class="mi"></div><small>누르면 그 날짜로 이동 · 배를 꾹 누르거나(PC: 오른쪽 클릭) 표시/해제</small>`;
+  const mi=box.querySelector(".mi");
+  all.forEach(x=>{const y=+x.mk.slice(0,4),m=+x.mk.slice(5),dt=new Date(y,m-1,x.d),dd=Math.round((dt-t0)/864e5);
+    const B=monthBoats(x.mk)[x.name],v=B?B.s[x.d-1]:null,cx=v==="x";
+    const b=document.createElement("button");b.type="button";if(cx)b.className="cx";
+    b.textContent=`${m}/${x.d}(${WD[dt.getDay()]}) ${x.name} · ${dd===0?"오늘":dd===1?"내일":"D-"+dd}${cx?" · 출조 취소!":""}${MINE_CAL.has(x.k)&&!MINE.has(x.k)?" 📅":""}`;
+    b.onclick=()=>{st.m=Math.max(0,MONTHS.indexOf(x.mk));st.day=x.d;render();document.getElementById("panel").scrollIntoView({behavior:"smooth",block:"start"})};mi.append(b)});
+}
+const flagTxt=r=>r.re?"취소로 다시 열림":r.nw?"새로 열린 예약":"";
+
+function meta(){
+  const demo={ab:""};
+  const stops=[0,.25,.5,.75,1].map(t=>rcol(RMIN+t*(RMAX-RMIN))).join(",");
+  document.getElementById("meta").innerHTML=
+    Object.keys(SP).map(k=>`<span>${badge(demo,"neutral",k,SP[k],"width:24px;height:16px")}${SP[k]}</span>`).join("")+
+    `<span><i class="sw" style="background:var(--open)"></i>자리 있음</span><span><i class="sw blink" style="background:var(--open)"></i>취소로 다시 생긴 자리(천천히)</span><span><i class="sw blink2" style="background:var(--open)"></i>새로 열린 예약(빠르게)</span><span><i class="sw" style="background:var(--full)"></i>마감</span><span><i class="sw" style="background:var(--cancel)"></i>취소</span><span><i class="sw dash"></i>출조 버스 일정만 있음(예약창 안 열림)</span>`+
+    `<span>고저차 ${RMIN}<i class="grad" style="background:linear-gradient(90deg,${stops})"></i>${RMAX}cm</span>`;
+}
+function spRow(){
+  const el=document.getElementById("spKey");el.innerHTML="";const demo={ab:""};
+  Object.keys(SP).forEach(k=>{const b=document.createElement("button");b.type="button";b.className="spbtn";b.id="sp-"+k;b.setAttribute("aria-pressed",st.sp.has(k));
+    b.innerHTML=badge(demo,st.sp.has(k)?"open":"neutral",k,SP[k],"width:30px;height:20px");b.title=SP[k];b.setAttribute("aria-label",SP[k]+" 보기");
+    b.onclick=()=>{st.sp.has(k)?st.sp.delete(k):st.sp.add(k);if(!st.sp.size)st.sp.add(k);try{localStorage.setItem("spFilter",JSON.stringify([...st.sp]))}catch(e){}render()};el.append(b)});
+}
+// 사이트별 보이기/숨기기: 그 사이트 배를 한꺼번에 켜고 끔 (배 필터와 같이 저장)
+function siteRow(){
+  const el=document.getElementById("siteKey");if(!el)return;el.innerHTML="<span>사이트</span>";
+  Object.keys(SITE_LABEL).forEach(u=>{const bs=BOATS.filter(b=>b.u===u);if(!bs.length)return;
+    const n=bs.filter(b=>st.on.has(b.id)).length,b=document.createElement("button");b.type="button";b.className="sbtn";
+    b.textContent=SITE_LABEL[u];b.setAttribute("aria-pressed",n===bs.length?"true":n?"mixed":"false");
+    b.title=n===bs.length?"누르면 숨김":"누르면 모두 보임";
+    b.onclick=()=>{if(n===bs.length)bs.forEach(x=>st.on.delete(x.id));else bs.forEach(x=>st.on.add(x.id));saveOn();render()};el.append(b)});
+}
+function keyRow(){spRow();siteRow();
+  const mk=MONTHS[st.m],M=monthBoats(mk);
+  const k=document.getElementById("key");k.innerHTML="";
+  BOATS.filter(b=>M[b.name]&&M[b.name].s.some(v=>v!==null)).forEach(b=>{const bt=document.createElement("button");bt.type="button";bt.className="kbtn";bt.id="k"+b.id;bt.setAttribute("aria-pressed",st.on.has(b.id));
+    bt.textContent=b.name;bt.onclick=()=>{st.on.has(b.id)?st.on.delete(b.id):st.on.add(b.id);saveOn();render()};k.append(bt)});
+  // 모두 선택 / 모두 해제
+  const vis=BOATS.filter(b=>M[b.name]&&M[b.name].s.some(v=>v!==null));
+  if(vis.length){
+    const allOn=vis.every(b=>st.on.has(b.id));
+    const t=document.createElement("button");t.type="button";t.className="kbtn kall";t.id="kAll";
+    t.textContent=allOn?"모두 해제":"모두 선택";
+    t.onclick=()=>{if(allOn)vis.forEach(b=>st.on.delete(b.id));else vis.forEach(b=>st.on.add(b.id));saveOn();render()};
+    k.prepend(t);
+  }
+  document.getElementById("onlyOpen").setAttribute("aria-pressed",st.only);
+}
+function saveOn(){syncTouch("boatsOff");try{const off=BOATS.filter(b=>!st.on.has(b.id)).map(b=>b.name);let prev=[];try{prev=JSON.parse(localStorage.getItem("boatsOff")||"[]")||[]}catch(e){}
+  // 지금 목록에 없는 배(선사를 뺀 경우)의 숨김 표시는 남겨 둔다
+  localStorage.setItem("boatsOff",JSON.stringify([...new Set([...off,...prev.filter(n=>!BOATS.some(b=>b.name===n))])]))}catch(e){}}
+// ── 날씨: 인천(연안부두) 예보 — Open-Meteo(무료, 키 없음). 1시간 동안 이 기기에 저장해 둠 ──
+let SHOW_WX=true;try{SHOW_WX=localStorage.getItem("showWx")!=="0"}catch(e){}
+let WX={};
+const WX_ICON=c=>c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=57?"🌦️":c<=67?"🌧️":c<=77?"❄️":c<=82?"🌦️":c<=86?"🌨️":"⛈️";
+const WX_NAME=c=>c===0?"맑음":c<=2?"구름 조금":c===3?"흐림":c<=48?"안개":c<=57?"이슬비":c<=67?"비":c<=77?"눈":c<=82?"소나기":c<=86?"눈 소나기":"뇌우";
+const tCol=t=>t<=0?"#2f6fde":t<=10?"#1c9bb5":t<=20?"#13a06e":t<=28?"#e8780c":"#e0473a";
+const wCol=w=>w<4?"#13a06e":w<7?"#c9a000":w<10?"#e8780c":"#e0473a";
+function wxLine(k){
+  const w=SHOW_WX&&WX[k];if(!w)return"";
+  return `<div class="wx" title="인천 ${WX_NAME(w.c)} · 최저 ${w.lo}° 최고 ${w.hi}° · 바람 최대 ${w.w}m/s (순간 ${w.g}m/s)"><span class="wi">${WX_ICON(w.c)}</span><span class="wt"><span class="wlo" style="color:${tCol(w.lo)}">${w.lo}<i>/</i></span><span style="color:${tCol(w.hi)}">${w.hi}°</span></span><span class="ww" style="background:${wCol(w.w)}">${w.w}<small>m/s</small></span></div>`;
+}
+async function loadWx(){
+  if(!SHOW_WX)return;
+  try{const c=JSON.parse(localStorage.getItem("wxCache")||"null");if(c&&Date.now()-c.at<3600e3){WX=c.d;render();return}}catch(e){}
+  try{
+    const u="https://api.open-meteo.com/v1/forecast?latitude=37.45&longitude=126.60&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=16";
+    const j=await fetch(u).then(r=>r.json()),D=j.daily,d={};
+    D.time.forEach((t,i)=>{d[t]={c:D.weather_code[i],hi:Math.round(D.temperature_2m_max[i]),lo:Math.round(D.temperature_2m_min[i]),w:Math.round(D.wind_speed_10m_max[i]),g:Math.round(D.wind_gusts_10m_max[i])}});
+    WX=d;try{localStorage.setItem("wxCache",JSON.stringify({at:Date.now(),d}))}catch(e){}
+    render();
+  }catch(e){}
+}
+// ── 출조불가 날 / 골라 보기 설정 ──
+// 출조불가는 앱·PC가 사이트를 읽을 때도 쓰므로 앱 설정에도 보낸다(fishing://settings?blocked=), 골라 보기는 이 기기에만
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")||d}catch(e){return d}};
+const lsPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const BLK={days:new Set(),wd:new Set(),notes:{},wdNote:"",colors:{},wdColor:"",grp:{},allow:new Set()}; // allow: 요일 반복으로 막혔지만 이 날만 출조 가능. grp: 기간으로 함께 넣은 날 → 묶음 이름(해제도 함께)
+const NOTE_COLORS=[["","기본"],["#e0473a","빨강"],["#e8780c","주황"],["#c9a000","노랑"],["#13a06e","초록"],["#2f6fde","파랑"],["#8e44ad","보라"]]; // 출조불가 이유 글자색
+(()=>{const b=window.__blocked||(window.__settings&&window.__settings.blocked)||lsGet("blocked",{});BLK.days=new Set(b.days||[]);BLK.wd=new Set((b.weekdays||[]).map(Number));BLK.notes=b.notes&&typeof b.notes==="object"?b.notes:{};BLK.wdNote=String(b.wdNote||"");BLK.colors=b.colors&&typeof b.colors==="object"?b.colors:{};BLK.wdColor=String(b.wdColor||"");BLK.grp=b.grp&&typeof b.grp==="object"?b.grp:{};BLK.allow=new Set(Array.isArray(b.allow)?b.allow:[])})();
+const escH=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const okCol=c=>/^#[0-9a-f]{6}$/i.test(c||"")?c:"";
+const wdOn=k=>BLK.wd.has(dateOf(k).getDay())&&!BLK.allow.has(k); // 요일 반복으로 막힌 날(예외 빼고)
+const blkColor=k=>okCol(BLK.notes[k]?BLK.colors[k]:(wdOn(k)&&!BLK.days.has(k)?BLK.wdColor:""));
+const blkNote=k=>BLK.notes[k]||(wdOn(k)&&!BLK.days.has(k)?BLK.wdNote:"")||""; // 출조불가 이유
+const dateOf=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const isBlk=k=>BLK.days.has(k)||wdOn(k);
+function saveBlk(){syncTouch("blocked");const days=[...BLK.days].filter(k=>k>=TODAY).sort(),notes={};const colors={},grp={};days.forEach(k=>{if(BLK.grp[k])grp[k]=BLK.grp[k];const n=String(BLK.notes[k]||"").trim().slice(0,40);if(n){notes[k]=n;if(okCol(BLK.colors[k]))colors[k]=BLK.colors[k]}});BLK.notes=notes;BLK.colors=colors;BLK.grp=grp;
+  BLK.allow=new Set([...BLK.allow].filter(k=>k>=TODAY&&BLK.wd.has(dateOf(k).getDay())&&!BLK.days.has(k)));
+  const v={days,weekdays:[...BLK.wd].sort(),allow:[...BLK.allow].sort(),notes,colors,grp,wdNote:String(BLK.wdNote||"").trim().slice(0,40),wdColor:okCol(BLK.wdColor)};BLK.days=new Set(v.days);lsPut("blocked",v);window.__blocked=v;
+  if(window.__inScriptable)location.href="fishing://settings?blocked="+encodeURIComponent(JSON.stringify(v));render();drawBlkPick()}
+const PICK=(()=>{const p=lsGet("pickView",{});return{wd:new Set(Array.isArray(p.wd)?p.wd:[5,6,0]),days:new Set(p.days||[]),weeks:+p.weeks||8}})();
+function savePick(){syncTouch("pick");lsPut("pickView",{wd:[...PICK.wd],days:[...PICK.days].filter(k=>k>=TODAY).sort(),weeks:PICK.weeks});render();drawBlkPick()}
+function pickDays(){const out=[],t=dateOf(TODAY);for(let i=0;i<PICK.weeks*7;i++){const x=new Date(t);x.setDate(t.getDate()+i);const k=`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;
+  if(!MONTHS.includes(k.slice(0,7)))continue;if((PICK.wd.has(x.getDay())||PICK.days.has(k))&&!isBlk(k))out.push(x)}return out}
+// 기간: from~to 사이의 날짜들 (오늘 이전은 빼고, 최대 1년)
+function rangeKeys(from,to){if(!from)return[];if(!to||to<from)to=from;const out=[];const a=dateOf(from),z=dateOf(to);
+  for(let x=new Date(a),i=0;x<=z&&i<366;x.setDate(x.getDate()+1),i++){const k=`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;if(k>=TODAY)out.push(k)}return out}
+const grpOf=k=>{const g=BLK.grp[k];return g?Object.keys(BLK.grp).filter(d=>BLK.grp[d]===g).sort():[k]}; // 함께 넣은 기간
+const mdw=k=>{const x=dateOf(k);return`${x.getMonth()+1}/${x.getDate()}(${WD[x.getDay()]})`};
+function drawBlkPick(){
+  const wdBoxes=(id,set,save)=>{const el=document.getElementById(id);if(!el)return;el.innerHTML="";WD.forEach((w,i)=>{const l=document.createElement("label");l.innerHTML=`<input type="checkbox"> ${w}`;const c=l.firstChild;c.checked=set.has(i);c.onchange=()=>{c.checked?set.add(i):set.delete(i);save()};el.append(l)})};
+  const chips=(id,set,save)=>{const el=document.getElementById(id);if(!el)return;const list=[...set].filter(k=>k>=TODAY).sort();
+    el.innerHTML=list.length?"":'<small class="muted">없음</small>';
+    // 이어진 날(이유·색이 같으면)은 '시작~끝' 하나로 묶어 보여 줌
+    const isB=set===BLK.days,sig=k=>isB?(BLK.notes[k]||"")+"|"+(BLK.colors[k]||""):"",runs=[];
+    list.forEach(k=>{const r=runs[runs.length-1];if(r){const nx=dateOf(r[r.length-1]);nx.setDate(nx.getDate()+1);const nk=`${nx.getFullYear()}-${pad(nx.getMonth()+1)}-${pad(nx.getDate())}`;if(nk===k&&sig(k)===sig(r[0])){r.push(k);return}}runs.push([k])});
+    runs.forEach(r=>{const a=r[0],z=r[r.length-1],sp=document.createElement("span");
+      sp.innerHTML=`${mdw(a)}${r.length>1?` ~ ${mdw(z)} <small class="muted">${r.length}일</small>`:""}${isB&&BLK.notes[a]?` <small style="color:${okCol(BLK.colors[a])||"var(--muted)"}">${escH(BLK.notes[a])}</small>`:""}<button type="button" title="빼기">×</button>`;
+      sp.lastChild.onclick=()=>{(isB?[...new Set(r.flatMap(grpOf))]:r).forEach(k=>set.delete(k));save()};el.append(sp)})};
+  wdBoxes("blkWd",BLK.wd,saveBlk);chips("blkDays",BLK.days,saveBlk);wdBoxes("pickWd",PICK.wd,savePick);chips("pickDays",PICK.days,savePick);
+  const pw=document.getElementById("pickWeeks");if(pw)pw.value=String(PICK.weeks);
+  const n=[...BLK.days].filter(k=>k>=TODAY).length,wl=[...BLK.wd].sort().map(i=>WD[i]).join("·");
+  const sb=document.getElementById("sumBlk");if(sb)sb.textContent=[wl&&`매주 ${wl}`,n&&`날짜 ${n}일`].filter(Boolean).join(" · ")||"없음";
+  const sp=document.getElementById("sumPick");if(sp)sp.textContent=`${[...PICK.wd].sort().map(i=>WD[i]).join("·")||"요일 없음"}${PICK.days.size?` + 날짜 ${[...PICK.days].filter(k=>k>=TODAY).length}일`:""} · ${PICK.weeks}주`;
+}
+
+// ── 아이폰·PC 설정 동기화 ──
+// 출조불가·골라 보기·내 예약·빈자리 알림·선사·배 필터·확인 방식·확인 기간·위젯 배·날씨 표시를 맞춘다.
+// 바뀐 항목마다 시각을 적어 두고, 더 나중에 바뀐 쪽을 쓴다. 내용은 GitHub 토큰으로 만든 열쇠로 암호화해서 저장소(data/sync.enc.json)에 둔다.
+const SYNC_KEYS=["blocked","pick","mine","watch","sites","boatsOff","mode","ahead","widgetBoats","showWx","tone"];
+let SYM=lsGet("syncMeta",{}),SYNC_TOK=null,syncT=null,syncBusy=false;
+const syncGet=k=>({blocked:()=>window.__blocked||(window.__settings&&window.__settings.blocked)||lsGet("blocked",null),pick:()=>lsGet("pickView",null),mine:()=>[...MINE],watch:()=>window.__watch||null,
+  sites:()=>window.__sites||(window.__settings&&window.__settings.sites)||null,boatsOff:()=>lsGet("boatsOff",null),mode:()=>window.__mode||"fast",ahead:()=>+window.__ahead||1,
+  widgetBoats:()=>window.__wboats||null,showWx:()=>SHOW_WX,tone:()=>lsGet("cellTone",null)}[k]());
+function syncTouch(k){SYM[k]=Date.now();lsPut("syncMeta",SYM);if(SYNC_TOK){clearTimeout(syncT);syncT=setTimeout(()=>syncPush(),1500)}}
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function syncKey(tok){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fishing-sync:"+tok));return crypto.subtle.importKey("raw",h,"AES-GCM",false,["encrypt","decrypt"])}
+async function syncSeal(tok,obj){const iv=crypto.getRandomValues(new Uint8Array(12)),k=await syncKey(tok);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({v:1,at:new Date().toISOString(),iv:b64(iv),ct:b64(ct)})}
+async function syncOpen(tok,txt){const j=JSON.parse(txt),k=await syncKey(tok);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(j.iv)},k,unb64(j.ct));return JSON.parse(new TextDecoder().decode(pt))}
+function syncState(){const o={};SYNC_KEYS.forEach(k=>{o[k]={at:SYM[k]||0,v:syncGet(k)}});return o}
+async function syncPush(){if(!SYNC_TOK||syncBusy)return;try{const blob=await syncSeal(SYNC_TOK,{data:syncState()});location.href="fishing://sync?push="+encodeURIComponent(blob)}catch(e){console.log("sync push",e)}}
+// 받은 값을 이 화면과 앱 설정에 넣는다
+function syncApply(R){
+  const app={};let sitesChanged=false;
+  for(const[k,{v}]of Object.entries(R)){
+    if(k==="blocked"){const b=v||{};BLK.days=new Set(b.days||[]);BLK.wd=new Set((b.weekdays||[]).map(Number));BLK.notes=b.notes||{};BLK.colors=b.colors||{};BLK.grp=b.grp||{};BLK.allow=new Set(b.allow||[]);BLK.wdNote=String(b.wdNote||"");BLK.wdColor=String(b.wdColor||"");lsPut("blocked",b);window.__blocked=b;app.blocked=b}
+    else if(k==="pick"){const p=v||{};PICK.wd=new Set(Array.isArray(p.wd)?p.wd:[5,6,0]);PICK.days=new Set(p.days||[]);PICK.weeks=+p.weeks||8;lsPut("pickView",p)}
+    else if(k==="mine"){MINE=new Set(Array.isArray(v)?v:[]);try{localStorage.setItem("mine",JSON.stringify([...MINE]))}catch(e){}app.mine=[...MINE]}
+    else if(k==="watch"){window.__watch=v;app.watch=v}
+    else if(k==="sites"){const cur=JSON.stringify(syncGet("sites")||null);if(JSON.stringify(v||null)!==cur){sitesChanged=true;app.sites=v}}
+    else if(k==="boatsOff"){if(Array.isArray(v)){lsPut("boatsOff",v);st.on=new Set(BOATS.filter(b=>!v.includes(b.name)).map(b=>b.id))}}
+    else if(k==="mode"){window.__mode=v==="normal"?"normal":"fast";app.mode=window.__mode;const ms=document.getElementById("modeSel");if(ms)ms.value=window.__mode}
+    else if(k==="ahead"){if(+v>0){window.__ahead=+v;app.ahead=+v;const a=document.getElementById("aheadSel");if(a)a.value=String(v)}}
+    else if(k==="widgetBoats"){window.__wboats=v;app.widgetBoats=v}
+    else if(k==="tone"){lsPut("cellTone",v||null);applyTone();drawTone()}
+    else if(k==="showWx"){SHOW_WX=v!==false;try{localStorage.setItem("showWx",SHOW_WX?"1":"0")}catch(e){}const cb=document.getElementById("showWx");if(cb)cb.checked=SHOW_WX}
+  }
+  if(Object.keys(app).length&&IN_APP)location.href="fishing://sync?apply="+encodeURIComponent(JSON.stringify(app)); // 앱 쪽 설정도 바꿈(선사가 바뀌면 화면을 다시 그림)
+  if(!sitesChanged){drawBlkPick();render()}
+}
+// 동기화로 바뀌기 전 출조불가·골라 보기·내 예약으로 되돌리기
+function syncUndoBtn(){const b=document.getElementById("syncUndo");if(!b)return;const u=lsGet("syncUndo",null);b.style.display=u?"":"none";
+  if(u)b.textContent=`동기화 전으로 되돌리기 (${new Date(u.at).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})})`;
+  b.onclick=()=>{const u=lsGet("syncUndo",null);if(!u||!confirm("동기화로 받아 오기 전의 출조불가·골라 보기·내 예약으로 되돌릴까요? (다른 기기에도 이 상태가 전해져요)"))return;
+    const R={};for(const[k,v]of Object.entries(u.v||{}))R[k]={v};syncBusy=true;syncApply(R);syncBusy=false;Object.keys(R).forEach(syncTouch);lsPut("syncUndo",null);syncUndoBtn()}}
+// 앱·PC가 저장소에서 받은 내용을 넘겨 줌 (txt=null: 아직 없음)
+window.__syncRemote=async(txt,tok,err)=>{
+  SYNC_TOK=tok||null;const say=m=>{const el=document.getElementById("syncState");if(el)el.textContent=m};
+  syncUndoBtn();if(!tok){say("꺼짐 — GitHub 토큰을 넣으면 아이폰·PC 설정을 맞춰요.");return}
+  if(err){say("동기화 확인 실패: "+err);return}
+  let R=null,bad=false;if(txt){try{R=(await syncOpen(tok,txt)).data||null}catch(e){bad=true}}
+  const take={};let needPush=!R;
+  if(R)for(const k of SYNC_KEYS){const r=R[k],la=SYM[k]||0;if(!r)continue;
+    if(!la&&["blocked","mine","pick"].includes(k)){ // 처음 맞출 때: 두 기기 것을 합침
+      const lv=syncGet(k),rv=r.v;let mv=rv==null?lv:rv; // 한쪽이 비어 있으면 다른 쪽 것을 그대로
+      if(k==="mine")mv=[...new Set([...(rv||[]),...(lv||[])])];
+      else if(k==="pick"&&lv&&rv)mv={...rv,days:[...new Set([...(rv.days||[]),...(lv.days||[])])]};
+      else if(k==="blocked"&&lv&&rv)mv={...rv,days:[...new Set([...(rv.days||[]),...(lv.days||[])])],weekdays:[...new Set([...(rv.weekdays||[]),...(lv.weekdays||[])])],notes:{...(lv.notes||{}),...(rv.notes||{})},colors:{...(lv.colors||{}),...(rv.colors||{})},grp:{...(lv.grp||{}),...(rv.grp||{})},allow:rv.allow||[]};
+      take[k]={v:mv};SYM[k]=Date.now();if(JSON.stringify(mv)!==JSON.stringify(rv))needPush=true;continue}
+    if(r.at>la){take[k]=r;SYM[k]=r.at}else if(la>r.at)needPush=true}
+  if(R)for(const k of SYNC_KEYS)if(!R[k]&&SYM[k])needPush=true;
+  lsPut("syncMeta",SYM);
+  if(Object.keys(take).length){
+    const prev={};for(const k of ["blocked","pick","mine"])if(take[k]&&JSON.stringify(take[k].v)!==JSON.stringify(syncGet(k)))prev[k]=syncGet(k);
+    if(Object.keys(prev).length)lsPut("syncUndo",{at:Date.now(),v:prev}); // 받아 오기 전 상태 (되돌리기용)
+    syncBusy=true;syncApply(take);syncBusy=false;syncUndoBtn()}
+  say(bad?"저장된 동기화 내용을 이 토큰으로 열 수 없어요(다른 토큰으로 저장됨). 이 기기 설정으로 새로 저장해요 — 아이폰과 PC에 같은 토큰을 넣어 주세요."
+    :`켜짐 — 아이폰·PC 설정을 맞추고 있어요. (${new Date().toTimeString().slice(0,5)} 확인${Object.keys(take).length?` · ${Object.keys(take).length}가지 받아 옴`:""})`);
+  if(needPush){clearTimeout(syncT);syncT=setTimeout(()=>syncPush(),800)}
+};
+// 4주 보기: 오늘이 들어 있는 주(일요일)부터 4주. ‹ ›는 한 주씩
+function weekStart(){const t=new Date(+TODAY.slice(0,4),+TODAY.slice(5,7)-1,+TODAY.slice(8));t.setDate(t.getDate()-t.getDay()+7*(st.wk||0));return t}
+function fourWeeks(){const s=weekStart();return Array.from({length:28},(_,i)=>{const x=new Date(s);x.setDate(s.getDate()+i);return x})}
+function wkBounds(){const a=MONTHS[0],b=MONTHS[MONTHS.length-1];const lo=new Date(+a.slice(0,4),+a.slice(5)-1,1),hi=new Date(+b.slice(0,4),+b.slice(5),0);const s=weekStart(),e=new Date(s);e.setDate(s.getDate()+27);return{canPrev:s>lo,canNext:e<hi}}
+function cellHtml(mk,d,showMo,showWd){
+  const k=`${mk}-${pad(d)}`,[Y,M]=mk.split("-").map(Number),w=new Date(Y,M-1,d).getDay(),T=(TIDE[mk]||[])[d-1];
+  const blk=k>=TODAY&&isBlk(k);
+  let rows=blk?[]:cellRows(mk,d);
+  const act=k>=TODAY&&PICK.days.has(k)?`<span class="dact" title="골라 보기에 넣은 날">⭐</span>`:""; // 표시만 (바꾸기는 날짜 숫자를 눌러서)
+  let h=`<div class="dn"><span class="num${showMo?" md":""}">${showMo?`${M}/${d}`:d}</span>${showWd?`<span class="wdl">${WD[w]}</span>`:""}${T&&T[1]?`<span class="tp" style="background:${rcol(T[1])}" title="고저차 ${T[1]}cm · ${T[0]}">${T[1]}</span><span class="ml">${T[0]}</span>`:""}${act}</div>${wxLine(k)}<div class="tiles">`;
+  if(st.only){const all=rows.length;rows=rows.filter(r=>r.s==="open");if(all&&!rows.length)h+=`<span class="cnt">자리 없음</span>`}
+  if(blk){const n=blkNote(k),c=blkColor(k);h+=`<span class="blkt">출조불가${n?`<span class="blkn" title="${escH(n)}"${c?` style="color:${c}"`:""}>${escH(n)}</span>`:""}</span>`}
+  rows.forEach(r=>{h+=badge(r.b,r.s+flagCls(r),r.sp,`${r.b.name} · ${spText(r)} · ${flagTxt(r)||LBL[r.s]}`,"",`data-k="${r.mk}|${r.b.name}|${r.d}"`)});
+  const go=[...MINE,...MINE_CAL].some(x=>{const p=x.split("|");return p[0]===mk&&+p[2]===d}); // 출조일(내 예약이 있는 날)
+  return {h:h+"</div>",cls:"cell"+(w===0?" sun":w===6?" sat":"")+(go?" go":"")+(k===TODAY?" today":"")+(k<TODAY?" past":"")+(blk?" blk":"")};
+}
+function grid(){
+  document.querySelectorAll(".vsw button").forEach(b=>b.classList.toggle("on",b.dataset.v===(st.view||"month")));
+  document.querySelector(".cal").classList.toggle("pickv",st.view==="pick");
+  if(st.view==="pick"){
+    const days=pickDays(),g=document.getElementById("grid");g.innerHTML="";
+    document.getElementById("mtitle").textContent=`골라 보기 · ${days.length}일`;
+    document.getElementById("prev").disabled=true;document.getElementById("next").disabled=true;
+    if(!days.length){g.innerHTML='<div class="pickempty">보여 줄 날이 없어요. ⚙ 설정 → 골라 보기에서 요일이나 날짜를 고르세요.</div>';return}
+    const selMk=MONTHS[st.m];let pm="";
+    days.forEach(x=>{const mk=`${x.getFullYear()}-${pad(x.getMonth()+1)}`,d=x.getDate();
+      const c=cellHtml(mk,d,true,true);pm=mk;const el=document.createElement("button");el.type="button";el.id="c-"+mk+"-"+pad(d);
+      el.className=c.cls+(x.getMonth()%2===1?" even":"")+(mk===selMk&&d===st.day?" sel":"");el.innerHTML=c.h;el.onclick=()=>{st.m=MONTHS.indexOf(mk);st.day=d;render()};g.append(el)});
+    return;
+  }
+  if(st.view==="4w"){
+    const days=fourWeeks(),a=days[0],z=days[27],g=document.getElementById("grid");g.innerHTML="";
+    document.getElementById("mtitle").textContent=`${a.getMonth()+1}/${a.getDate()} – ${z.getMonth()+1}/${z.getDate()}`;
+    const bd=wkBounds();document.getElementById("prev").disabled=!bd.canPrev;document.getElementById("next").disabled=!bd.canNext;
+    const selMk=MONTHS[st.m];
+    days.forEach((x,i)=>{const mk=`${x.getFullYear()}-${pad(x.getMonth()+1)}`,d=x.getDate();
+      if(!MONTHS.includes(mk)){const e=document.createElement("div");e.className="cell blank";g.append(e);return}
+      const c=cellHtml(mk,d,d===1||i===0);const el=document.createElement("button");el.type="button";el.id="c-"+mk+"-"+pad(d);
+      el.className=c.cls+(x.getMonth()%2===1?" even":"")+(mk===selMk&&d===st.day?" sel":"");el.innerHTML=c.h;el.onclick=()=>{st.m=MONTHS.indexOf(mk);st.day=d;render()};g.append(el)});
+    return;
+  }
+  const mk=MONTHS[st.m],[Y,M]=mk.split("-").map(Number);
+  document.getElementById("mtitle").textContent=`${Y}년 ${M}월`;
+  document.getElementById("prev").disabled=st.m===0;
+  document.getElementById("next").disabled=st.m===MONTHS.length-1;
+  const g=document.getElementById("grid");g.innerHTML="";
+  const first=new Date(Y,M-1,1).getDay(),last=new Date(Y,M,0).getDate();
+  for(let i=0;i<first;i++){const e=document.createElement("div");e.className="cell blank";g.append(e)}
+  for(let d=1;d<=last;d++){
+    const k=`${mk}-${pad(d)}`,w=new Date(Y,M-1,d).getDay(),T=TIDE[mk][d-1];
+    const el=document.createElement("button");el.type="button";el.id="c-"+k;
+    const c=cellHtml(mk,d,false);el.className=c.cls+(d===st.day?" sel":"");
+    el.innerHTML=c.h;el.onclick=()=>{st.day=d;render()};g.append(el);
+  }
+  const tail=(7-(first+last)%7)%7;
+  for(let i=0;i<tail;i++){const e=document.createElement("div");e.className="cell blank";g.append(e)}
+}
+function panel(){
+  const mk=MONTHS[st.m],[Y,M]=mk.split("-").map(Number),last=new Date(Y,M,0).getDate();
+  if(st.day>last)st.day=last;
+  const d=st.day,w=WD[new Date(Y,M-1,d).getDay()],T=TIDE[mk][d-1];
+  const MB=monthBoats(mk);
+  const dk=`${mk}-${pad(d)}`,blk=dk>=TODAY&&isBlk(dk);
+  const rows=blk?[]:cellRows(mk,d).map(r=>({...r,n:MB[r.b.name].s[d-1]}));
+  let h=`<h2>${M}/${d} (${w})</h2><div class="tideinfo"><span class="tp" style="background:${rcol(T[1])}">${T[1]}cm</span>${T[0]}</div>`;
+  h+=rows.length?rows.map(r=>{const{b,s,sp,n}=r,ft=flagTxt(r);return`<div class="row" data-k="${mk}|${b.name}|${d}">${badge(b,s+flagCls(r),sp,ft||LBL[s],"width:36px;height:24px")}<span class="nm"><span>${b.name}</span><small>${s==="cancel"&&sp==="u"&&!r.fn?"":spText(r)+" · "}${s==="open"?n+"석 남음"+(ft?" · "+ft:""):LBL[s]}</small></span>${(()=>{const k=`${mk}|${b.name}|${d}`;return MINE.has(k)?`<span class="mybtn on">★ 내 예약</span>`:MINE_CAL.has(k)?`<span class="mybtn cal" title="아이폰 캘린더 일정">📅 내 예약</span>`:""})()}<a href="${bookUrl(b,mk,d,s)}" target="fish_${b.u}" aria-label="${b.name} 예약 페이지">${LINK}</a></div>`}).join("")
+    :blk?`<p class="none">🚫 출조불가로 정해 둔 날이에요${blkNote(dk)?` — <b${blkColor(dk)?` style="color:${blkColor(dk)}"`:""}>${escH(blkNote(dk))}</b>`:""}. 선사 사이트를 읽지 않아요.</p>`:`<p class="none">${!st.loaded?"예약 현황을 불러오는 중입니다.":"이 날짜는 예약 정보가 없습니다."}</p>`;
+  if(dk>=TODAY){const wdBlk=wdOn(dk);
+    h+=`<div class="dayacts">${wdBlk?`<button type="button" class="mini" data-day="blk">매주 ${w}요일 출조불가 · 이 날 바꾸기</button>`:`<button type="button" class="mini" data-day="blk">${BLK.days.has(dk)?"출조불가 이유·해제":"🚫 출조불가로 표시"}</button>`}<button type="button" class="mini" data-day="pick">${PICK.days.has(dk)?"골라 보기에서 빼기":"⭐ 골라 보기에 넣기"}</button></div>`}
+  const pn=document.getElementById("panel");pn.innerHTML=h;
+  pn.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>b.dataset.day==="blk"?daySheet(dk):dayToggle(dk,b.dataset.day));
+}
+function stamp(){
+  const el=document.getElementById("stamp"),s=st.status;
+  if(!st.loaded)return;
+  if(!s||!s.updatedAt){el.textContent="아직 업데이트 기록이 없습니다";return}
+  const f=v=>{const t=new Date(v);return isNaN(t)?"":`${t.getMonth()+1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`};
+  const S=s.sources||{};const a=f(S.lukina||S.dy||s.updatedAt),b=f(S.khan||S.jeil),c=f(S.secret);
+  el.textContent=`루키나·동양 ${a}`+(b?` · 칸피싱·제일 ${b}`:"")+(c?` · 시크릿버스 ${c}`:"")+" 기준";
+}
+// 깜빡임 리셋: 확인한 "다시 열린 자리"는 이 기기에 기억해 두고 깜빡이지 않게 함
+let ACK=new Set();try{ACK=new Set(JSON.parse(localStorage.getItem("ackReopen")||"[]"))}catch(e){}
+const saveAck=()=>{try{localStorage.setItem("ackReopen",JSON.stringify([...ACK]))}catch(e){}};
+function flaggedKeys(){const out=[];for(const[mk,M]of Object.entries(st.seats||{})){const B=(M&&M.boats)||{};
+  for(const[name,f]of [...Object.entries((M&&M.reopen)||{}),...Object.entries((M&&M.opened)||{})]){const s=(B[name]&&B[name].s)||[];String(f).split("").forEach((c,i)=>{if(c==="1"&&typeof s[i]==="number"&&s[i]>0)out.push(`${mk}|${name}|${i+1}`)})}}return out}
+function syncAck(){if(!st.loaded||!Object.keys(st.seats||{}).length)return;const live=new Set(flaggedKeys());let ch=false;
+  for(const k of [...ACK])if(!live.has(k)){ACK.delete(k);ch=true} // 다시 마감된 자리는 잊어서, 나중에 또 열리면 다시 깜빡이게
+  if(ch)saveAck();
+  const n=[...live].filter(k=>!ACK.has(k)).length,b=document.getElementById("ackBtn");
+  b.hidden=!n;b.querySelector("span").textContent=`깜빡임 리셋 (${n})`}
+document.getElementById("ackBtn").onclick=()=>{flaggedKeys().forEach(k=>ACK.add(k));saveAck();render()};
+// 아이폰 앱 안에서는, 아직 확인하지 않은 달로 넘기면 그 달만 확인을 요청한다
+function askMonth(){
+  if(!window.__inScriptable)return;
+  window.__asked=window.__asked||new Set();
+  // 보이는 달(4주 보기는 걸쳐 있는 달들) 가운데 아직 확인 안 한 첫 달
+  const visOf=()=>st.view==="4w"||st.view==="pick"?[...new Set((st.view==="pick"?pickDays():fourWeeks()).map(x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}`))].filter(k=>MONTHS.includes(k)&&k>=TODAY.slice(0,7)):[MONTHS[st.m]];
+  const vis=visOf();
+  const mk=vis.find(k=>!(window.__checked||[]).includes(k)&&!window.__asked.has(k));if(!mk)return;
+  const sig=vis.join(",");
+  clearTimeout(window.__askT);
+  window.__askT=setTimeout(()=>{ // 빠르게 여러 달을 넘길 때는 멈춘 달만 확인
+    const now2=visOf();
+    if(now2.join(",")!==sig||window.__asked.has(mk))return;
+    window.__asked.add(mk);location.href="fishing://month?ym="+mk},900);
+}
+// 조건에 맞는 '안 열렸다가 새로 열린 자리'를 맨 위에 크게 알림 (빈자리 알림의 '새로 열린 예약' 조건, 없으면 전체)
+function openRule(){const w=window.__watch;const r=w&&w.rules&&w.rules.open;return r&&(r.on||r.from||r.boats)?r:null}
+function inRule(r,mk,d,name,s,sp){
+  if(!r)return true;
+  const ds=`${mk}-${pad(d)}`,from=r.from||TODAY;let to=r.to;
+  if(!to){const t=new Date(from+"T00:00:00");t.setDate(t.getDate()+30);to=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`}
+  if(ds<from||ds>to)return false;
+  const dows=r.dows&&r.dows.length?r.dows:[0,1,2,3,4,5,6];if(!dows.includes(new Date(+mk.slice(0,4),+mk.slice(5)-1,d).getDay()))return false;
+  if(r.boats&&r.boats.length&&!r.boats.includes(name))return false;
+  if(r.sp&&r.sp.length&&!r.sp.includes(spOf(sp)))return false;
+  return s>=Math.max(1,+r.min||1);
+}
+function newlyOpenedList(){const r=openRule(),out=[];
+  for(const[mk,M]of Object.entries(st.seats||{})){if(mk<TODAY.slice(0,7))continue;const O=(M&&M.opened)||{},B=(M&&M.boats)||{};
+    for(const[name,f]of Object.entries(O)){const b=B[name];if(!b)continue;String(f).split("").forEach((c,i)=>{const s=b.s[i],d=i+1;
+      if(c==="1"&&typeof s==="number"&&s>0&&`${mk}-${pad(d)}`>=TODAY&&!isBlk(`${mk}-${pad(d)}`)&&!ACK.has(`${mk}|${name}|${d}`)&&inRule(r,mk,d,name,s,(b.sp||"")[i]))out.push({mk,d,name,s})})}}
+  return out.sort((a,b)=>(a.mk+pad(a.d)).localeCompare(b.mk+pad(b.d)))}
+function newAlert(){
+  const box=document.getElementById("newAlert"),L=newlyOpenedList();
+  box.hidden=!L.length;if(!L.length){document.getElementById("naList").innerHTML="";return}
+  const r=openRule();
+  document.getElementById("naCount").textContent=L.length;
+  document.getElementById("naTitle").textContent=`새로 열린 예약 ${L.length}곳`;
+  document.getElementById("naSub").textContent=r?"알림 설정의 '새로 열린 예약' 조건에 맞는 자리 · 눌러서 날짜로 이동":"안 열렸다가 새로 열린 자리 · 눌러서 날짜로 이동";
+  const list=document.getElementById("naList");list.innerHTML="";
+  L.slice(0,12).forEach(x=>{const b=document.createElement("button");b.type="button";const m=+x.mk.slice(5);
+    b.textContent=`${m}/${x.d}(${WD[new Date(+x.mk.slice(0,4),m-1,x.d).getDay()]}) ${x.name} ${x.s}석`;
+    b.onclick=()=>{st.m=Math.max(0,MONTHS.indexOf(x.mk));st.day=x.d;render();document.getElementById("panel").scrollIntoView({behavior:"smooth",block:"start"})};list.append(b)});
+  if(L.length>12){const m=document.createElement("small");m.textContent=`외 ${L.length-12}곳`;list.append(m)}
+}
+document.getElementById("naOk").onclick=()=>{newlyOpenedList().forEach(x=>ACK.add(`${x.mk}|${x.name}|${x.d}`));saveAck();render()};
+// 접기·펼치기: 기능별로 숨겨 두고, 이 기기에 기억
+const FOLD_DEFAULT={"fold-ahead":false,"fold-watch":false,"fold-notice":false,"fold-meta":false,"fold-bar":false};
+document.querySelectorAll("details.fold").forEach(d=>{let v=null;try{v=localStorage.getItem("fold:"+d.id)}catch(e){}
+  d.open=v===null?!!FOLD_DEFAULT[d.id]:v==="1";
+  d.addEventListener("toggle",()=>{try{localStorage.setItem("fold:"+d.id,d.open?"1":"0")}catch(e){}})});
+function foldSums(){
+  const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
+  const sitesOn=Object.keys(SITE_LABEL).filter(u=>BOATS.some(b=>b.u===u&&st.on.has(b.id))).length;
+  set("sumBar",`사이트 ${sitesOn}/${Object.keys(SITE_LABEL).length} · 배 ${BOATS.filter(b=>st.on.has(b.id)).length}/${BOATS.length} · 어종 ${st.sp.size}/3`+(st.only?" · 자리 있는 배만":""));
+  set("sumAhead",window.__ahead?`${window.__ahead}개월 · ${window.__mode==="normal"?"보통":"빠른"} 모드`:"");
+  set("sumMine",`${[...new Set([...MINE,...MINE_CAL])].filter(k=>{const[mk,,d]=k.split("|");return`${mk}-${pad(+d)}`>=TODAY}).length}건`);
+  const w=window.__watch||{},R=w.rules||{},nm={reopen:"취소",open:"새로 열림",any:"빈자리"};
+  const on=Object.keys(nm).filter(k=>R[k]&&R[k].on).map(k=>nm[k]);
+  set("sumWatch",w.on&&on.length?`켜짐 · ${on.join("·")}`:"꺼짐");
+}
+// 내 예약 표시/해제: 배를 꾹 누르기(아이폰) 또는 오른쪽 클릭(PC)
+function mineSheet(k){
+  const[mk,name,d]=k.split("|"),m=+mk.slice(5),dt=new Date(+mk.slice(0,4),m-1,+d),on=MINE.has(k),cal=MINE_CAL.has(k)&&!on;
+  const el=document.createElement("div");el.className="msheet";
+  el.innerHTML=`<div><div class="grp"><div class="ttl">${m}/${d}(${WD[dt.getDay()]}) ${name}</div>${cal?`<button type="button" disabled>📅 아이폰 캘린더 일정으로 표시 중</button>`:`<button type="button" class="b" data-act="t">${on?"★ 내 예약 해제":"☆ 내 예약으로 표시"}</button>`}</div><div class="grp"><button type="button" class="b" data-act="x">취소</button></div></div>`;
+  el.onclick=e=>{const a=e.target.closest("[data-act]");if(e.target===el||a&&a.dataset.act==="x"){el.remove();return}if(a&&a.dataset.act==="t"){el.remove();toggleMine(k)}};
+  document.body.append(el);
+}
+// 날짜 칸을 꾹 누르기(PC: 오른쪽 클릭): 출조불가·골라 보기 넣고 빼기
+function dayToggle(k,what){
+  if(what==="blk"){BLK.days.has(k)?BLK.days.delete(k):BLK.days.add(k);saveBlk();notice(BLK.days.has(k)?`${+k.slice(5,7)}/${+k.slice(8)} 출조불가로 표시했어요. 이 날은 선사 사이트를 읽지 않아요.`:`${+k.slice(5,7)}/${+k.slice(8)} 출조불가를 해제했어요. 다음 확인 때 읽어 와요.`)}
+  else{PICK.days.has(k)?PICK.days.delete(k):PICK.days.add(k);savePick()}
+}
+function daySheet(k){
+  if(k<TODAY)return;const x=dateOf(k),wdBlk=wdOn(k),on=BLK.days.has(k),pk=PICK.days.has(k),exc=BLK.allow.has(k);
+  const el=document.createElement("div");el.className="msheet";
+  const noteUi=`<div class="note"><input id="blkNote" maxlength="40" placeholder="출조불가 이유 (적지 않아도 돼요)" value="${escH(BLK.notes[k]||"")}"${okCol(BLK.colors[k])?` style="color:${BLK.colors[k]}"`:""}></div><div class="swatch"><small class="muted">글자색</small>${NOTE_COLORS.map(([c,n])=>`<b data-col="${c}" title="${n}" style="background:${c||"var(--muted)"}" class="${(okCol(BLK.colors[k])||"")===c?"on":""}"></b>`).join("")}</div>`;
+  // 요일 반복으로 막힌 날: 안내 + 이 날부터 기간을 날짜로 더하기(따로 이유를 달 수 있음)
+  const blkPart=wdBlk&&!on?`<button type="button" disabled>매주 ${WD[x.getDay()]}요일은 출조불가${BLK.wdNote?` (${escH(BLK.wdNote)})`:""}</button><button type="button" class="b" data-act="free">✅ 출조 가능으로 바꾸기</button>${noteUi}<button type="button" class="b" data-act="blkadd">🚫 이 날(또는 위 기간)을 출조불가로 추가</button>`
+    :exc&&!on?`<button type="button" disabled>매주 ${WD[x.getDay()]}요일 출조불가지만 이 날은 출조 가능으로 바꿔 두었어요</button>${noteUi}<button type="button" class="b" data-act="blk">🚫 이 날도 출조불가로 되돌리기</button>`
+    :noteUi
+      +(on?`<button type="button" class="b" data-act="note">이유 저장</button><button type="button" class="b" data-act="blkadd">🚫 기간까지 출조불가로 (위 끝 날짜까지)</button><button type="button" class="b" data-act="blk">출조불가 해제</button>`:`<button type="button" class="b" data-act="blk">🚫 출조불가로 표시</button>`);
+  el.innerHTML=`<div><div class="grp"><div class="ttl">${mdw(k)}</div>
+    <div class="note" style="align-items:center"><small class="muted" style="white-space:nowrap">기간으로: ${mdw(k)} ~</small><input type="date" id="rangeTo" min="${k}" title="끝 날짜 (하루만이면 비워 두기)"></div>
+    ${blkPart}<button type="button" class="b" data-act="pick">${pk?"골라 보기에서 빼기":"⭐ 골라 보기에 넣기"}</button></div><div class="grp"><button type="button" class="b" data-act="x">취소</button></div></div>`;
+  let col=okCol(BLK.colors[k]);
+  el.onclick=e=>{const sw=e.target.closest("[data-col]");if(sw){col=sw.dataset.col;el.querySelectorAll("[data-col]").forEach(b=>b.classList.toggle("on",b===sw));const i=el.querySelector("#blkNote");if(i)i.style.color=col||"";return}
+    const a=e.target.closest("[data-act]");if(e.target===el||a&&a.dataset.act==="x"){el.remove();return}if(!a)return;
+    const inp=el.querySelector("#blkNote"),note=inp?inp.value.trim():"",to=(el.querySelector("#rangeTo")||{}).value||"";el.remove();
+    const ks=rangeKeys(k,to),span=ks.length>1?`${mdw(ks[0])} ~ ${mdw(ks[ks.length-1])} ${ks.length}일`:mdw(k);
+    const gid=ks.length>1?`${ks[0]}~${ks[ks.length-1]}`:"",setGrp=d=>{if(gid)BLK.grp[d]=gid};
+    const setNote=d=>{if(note){BLK.notes[d]=note;if(col)BLK.colors[d]=col;else delete BLK.colors[d]}else{delete BLK.notes[d];delete BLK.colors[d]}};
+    if(a.dataset.act==="note"){ks.filter(d=>BLK.days.has(d)).forEach(setNote);saveBlk();notice(note?`이유를 저장했어요: ${note}`:"이유를 지웠어요");return}
+    if(a.dataset.act==="blkadd"){if(ks.length<2&&!wdBlk){notice("기간으로 칸에 끝 날짜를 넣은 뒤 눌러 주세요.");setTimeout(()=>daySheet(k),0);return}
+      let n=0;ks.forEach(d=>{if(!BLK.days.has(d))n++;BLK.days.add(d);setNote(d);setGrp(d)});saveBlk();notice(`${span}을 출조불가로 표시했어요(새로 ${n}일).`);return}
+    if(a.dataset.act==="free"||(a.dataset.act==="blk"&&on&&BLK.wd.has(x.getDay())&&!exc)){freeAsk(k);return}
+    if(a.dataset.act==="blk"&&exc&&!on){BLK.allow.delete(k);if(note){BLK.days.add(k);setNote(k)}saveBlk();notice(`${mdw(k)}을 다시 출조불가로 했어요.`);return}
+    if(a.dataset.act==="blk"){if(on){
+        // 기간으로 함께 넣은 날이면 그 기간 전체를 함께 해제 (끝 날짜를 따로 넣었으면 그 기간도 더해서)
+        const all=[...new Set([...ks,...ks.flatMap(grpOf)])].filter(d=>BLK.days.has(d)).sort();
+        all.forEach(d=>{BLK.days.delete(d);delete BLK.notes[d];delete BLK.colors[d];delete BLK.grp[d]});saveBlk();
+        notice(`${all.length>1?`${mdw(all[0])} ~ ${mdw(all[all.length-1])} ${all.length}일`:mdw(k)} 출조불가를 해제했어요. 다음 확인 때 읽어 와요.`)}
+      else{ks.forEach(d=>{BLK.days.add(d);setNote(d);setGrp(d)});saveBlk();notice(`${span} 출조불가로 표시했어요. 이 날은 선사 사이트를 읽지 않아요.`)}return}
+    if(a.dataset.act==="pick"){ks.forEach(d=>pk?PICK.days.delete(d):PICK.days.add(d));savePick();notice(pk?`${span} 골라 보기에서 뺐어요.`:`${span} 골라 보기에 넣었어요.`)}};
+  document.body.append(el);
+}
+// 요일 반복으로 막힌 날을 출조 가능으로: 이 날만인지 그 요일 전체인지 물어봄
+function freeAsk(k){
+  const x=dateOf(k),w=WD[x.getDay()],el=document.createElement("div");el.className="msheet";
+  el.innerHTML=`<div><div class="grp"><div class="ttl">${mdw(k)}은 매주 ${w}요일 출조불가로 정해 둔 날이에요.<br>어떻게 바꿀까요?</div><button type="button" class="b" data-act="one">이 날만 출조 가능으로</button><button type="button" class="b" data-act="all">매주 ${w}요일 전체를 출조 가능으로</button></div><div class="grp"><button type="button" class="b" data-act="x">취소</button></div></div>`;
+  el.onclick=e=>{const a=e.target.closest("[data-act]");if(e.target===el||a&&a.dataset.act==="x"){el.remove();return}if(!a)return;el.remove();
+    const clearDay=d=>{BLK.days.delete(d);delete BLK.notes[d];delete BLK.colors[d];delete BLK.grp[d]};
+    if(a.dataset.act==="one"){clearDay(k);BLK.allow.add(k);saveBlk();notice(`${mdw(k)}만 출조 가능으로 바꿨어요. 다른 ${w}요일은 그대로 출조불가예요.`)}
+    else{BLK.wd.delete(x.getDay());clearDay(k);[...BLK.allow].forEach(d=>{if(dateOf(d).getDay()===x.getDay())BLK.allow.delete(d)});saveBlk();notice(`매주 ${w}요일 출조불가를 풀었어요. (따로 날짜로 넣은 날은 그대로)`)}};
+  document.body.append(el);
+}
+const cellKey=t=>{const c=t.closest&&t.closest('.cell[id^="c-"]');return c?c.id.slice(2):null};
+document.addEventListener("contextmenu",e=>{const t=e.target.closest&&e.target.closest("[data-k]");if(t){e.preventDefault();mineSheet(t.dataset.k);return}const k=cellKey(e.target);if(k&&k>=TODAY){e.preventDefault();daySheet(k)}});
+(()=>{let timer=null,sx=0,sy=0,fired=false;
+  document.addEventListener("touchstart",e=>{const t=e.target.closest&&e.target.closest("[data-k]"),k=t?null:cellKey(e.target);if(!t&&!(k&&k>=TODAY))return;fired=false;const p=e.touches[0];sx=p.clientX;sy=p.clientY;
+    timer=setTimeout(()=>{fired=true;if(navigator.vibrate)navigator.vibrate(15);t?mineSheet(t.dataset.k):daySheet(k)},550)},{passive:true});
+  const stop=()=>{clearTimeout(timer);timer=null};
+  document.addEventListener("touchmove",e=>{const p=e.touches[0];if(Math.abs(p.clientX-sx)>8||Math.abs(p.clientY-sy)>8)stop()},{passive:true});
+  document.addEventListener("touchend",e=>{stop();if(fired){e.preventDefault();fired=false}});
+  document.addEventListener("touchcancel",stop);
+})();
+// 아이폰 캘린더에서 읽은 내 예약을 앱이 넣어 줌
+window.__setMineCal=keys=>{MINE_CAL.clear();(keys||[]).forEach(k=>MINE_CAL.add(k));render()};
+setTimeout(()=>{const o=window.__mineOpt||{},a=document.getElementById("mineCalAdd"),r=document.getElementById("mineCalRead");
+  if(IN_APP&&!window.__isPC){document.getElementById("mineCalAddL").hidden=false;document.getElementById("mineCalReadL").hidden=false}
+  a.checked=!!o.add;r.checked=o.read!==false; // 캘린더에서 읽기는 기본 켜짐
+  const send=()=>{if(IN_APP)location.href="fishing://minecal?add="+(a.checked?1:0)+"&read="+(r.checked?1:0)};a.onchange=send;r.onchange=send},0);
+function render(){syncAck();myCard();newAlert();keyRow();grid();panel();stamp();askMonth();foldSums()}
+// 선사 공지사항 (앱·PC가 확인해서 넣어 줌): sites=[{label,items:[{title,url,isNew}],error}]
+window.__setNotices=(sites,freshCount)=>{
+  const f=document.getElementById("fold-notice"),box=document.getElementById("noticeBox");if(!f)return;
+  const has=(sites||[]).some(x=>x.items&&x.items.length);f.hidden=!has&&!(sites||[]).length;
+  const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  box.innerHTML=(sites||[]).map(x=>`<div class="ns"><b>${esc(x.label)}</b>${(x.items||[]).slice(0,5).map(n=>`<a href="${esc(n.url)}" target="fish_notice"${n.isNew?' class="new"':""}>${esc(n.title)}</a>`).join("")||`<small>${x.error?"공지를 읽지 못했습니다":"공지 없음"}</small>`}</div>`).join("");
+  const nb=document.getElementById("nBadge");nb.hidden=!freshCount;nb.textContent=`새 공지 ${freshCount}`;
+  document.getElementById("sumNotice").textContent=freshCount?"":"새 공지 없음";
+  if(freshCount){f.open=true;f.scrollIntoView({behavior:"smooth",block:"nearest"})}
+};
+document.getElementById("prev").onclick=()=>{if(st.view==="4w"){if(wkBounds().canPrev){st.wk=(st.wk||0)-1;render()}return}if(st.m>0){st.m--;st.day=1;render()}};
+document.getElementById("next").onclick=()=>{if(st.view==="4w"){if(wkBounds().canNext){st.wk=(st.wk||0)+1;render()}return}if(st.m<MONTHS.length-1){st.m++;st.day=1;render()}};
+// 보기 바꾸기: 월 / 4주 (고른 것은 기억)
+try{const v=localStorage.getItem("calView");st.view=v==="4w"||v==="pick"?v:"month"}catch(e){st.view="month"}
+st.wk=0;
+document.querySelectorAll(".vsw button").forEach(b=>b.onclick=()=>{st.view=b.dataset.v;st.wk=0;if(st.view!=="month"){st.m=Math.max(0,MONTHS.indexOf(TODAY.slice(0,7)));st.day=now.getDate()}try{localStorage.setItem("calView",st.view)}catch(e){}render()});
+// 달력을 옆으로 쓸어 이전/다음 달로 (손가락·마우스 끌기·트랙패드 두 손가락)
+(()=>{const cal=document.querySelector(".cal");if(!cal)return;
+  const go=d=>{const b=document.getElementById(d>0?"next":"prev");if(b.disabled)return false;b.click();cal.classList.remove("swl","swr");void cal.offsetWidth;cal.classList.add(d>0?"swl":"swr");return true};
+  const judge=(dx,dy,dt)=>Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(dy)*1.6&&dt<900?(dx<0?1:-1):0;
+  let eat=false;const eatSoon=()=>{eat=true;setTimeout(()=>{eat=false},450)};
+  let t=null;
+  cal.addEventListener("touchstart",e=>{if(e.touches.length!==1){t=null;return}const p=e.touches[0];t={x:p.clientX,y:p.clientY,ms:Date.now()}},{passive:true});
+  cal.addEventListener("touchend",e=>{if(!t)return;const p=e.changedTouches[0],d=judge(p.clientX-t.x,p.clientY-t.y,Date.now()-t.ms);t=null;if(d&&go(d))eatSoon()},{passive:true});
+  cal.addEventListener("touchcancel",()=>{t=null});
+  cal.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0||e.target.closest("button,a,input,select"))return;const x0=e.clientX,y0=e.clientY,ms=Date.now();
+    const up=ev=>{document.removeEventListener("pointerup",up,true);const d=judge(ev.clientX-x0,ev.clientY-y0,Date.now()-ms);if(d&&go(d))eatSoon()};document.addEventListener("pointerup",up,true)});
+  cal.addEventListener("click",e=>{if(eat&&e.isTrusted){eat=false;e.stopPropagation();e.preventDefault()}},true);
+  cal.addEventListener("contextmenu",e=>{if(eat){e.stopPropagation();e.preventDefault()}},true);
+  let acc=0,lock=0;cal.addEventListener("wheel",e=>{if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();if(Date.now()<lock)return;acc+=e.deltaX;if(Math.abs(acc)>=60){go(acc>0?1:-1);acc=0;lock=Date.now()+600}},{passive:false});
+})();
+document.getElementById("goToday").onclick=()=>{st.wk=0;st.m=Math.max(0,MONTHS.indexOf(TODAY.slice(0,7)));st.day=now.getDate();render()};
+document.getElementById("onlyOpen").onclick=()=>{st.only=!st.only;render()};
+// 날짜(숫자 줄)를 누르면 그 날을 고르고 옵션(출조불가·골라 보기)을 띄움. 칸의 다른 곳을 누르면 지금처럼 그 날 목록만
+document.getElementById("grid").addEventListener("click",e=>{const r=e.target.closest&&e.target.closest(".dn");if(!r)return;const k=cellKey(r);if(!k||k<TODAY)return;
+  e.stopPropagation();e.preventDefault();const mk=k.slice(0,7),d=+k.slice(8);if(MONTHS.includes(mk)){st.m=MONTHS.indexOf(mk);st.day=d;render()}daySheet(k)},true);
+// 출조불가·골라 보기 설정 칸
+drawBlkPick();
+// 날짜 또는 기간(시작~끝) 더하기
+const addDate=(inp,set,save,each)=>{const a=document.getElementById(inp),z=document.getElementById(inp+"To");const ks=rangeKeys(a.value,z&&z.value);if(!ks.length)return;
+  ks.forEach(k=>{set.add(k);if(each)each(k)});a.value="";if(z)z.value="";save();notice(ks.length>1?`${mdw(ks[0])} ~ ${mdw(ks[ks.length-1])} ${ks.length}일을 더했어요.`:`${mdw(ks[0])}을 더했어요.`)};
+{const ac=document.getElementById("blkAddColor");ac.innerHTML=NOTE_COLORS.map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}
+document.getElementById("blkAddBtn").onclick=()=>{const n=document.getElementById("blkAddNote").value.trim(),c=document.getElementById("blkAddColor").value;
+  const a=document.getElementById("blkAdd").value,z=document.getElementById("blkAddTo").value,gid=z&&z>a?`${a}~${z}`:"";
+  addDate("blkAdd",BLK.days,saveBlk,k=>{if(n){BLK.notes[k]=n;if(c)BLK.colors[k]=c;else delete BLK.colors[k]}if(gid)BLK.grp[k]=gid});document.getElementById("blkAddNote").value=""};
+{const wn=document.getElementById("blkWdNote");wn.value=BLK.wdNote;wn.onchange=()=>{BLK.wdNote=wn.value.trim();saveBlk()};
+ const wc=document.getElementById("blkWdColor");wc.innerHTML=NOTE_COLORS.map(([c,n])=>`<option value="${c}">${n}</option>`).join("");wc.value=okCol(BLK.wdColor);wc.onchange=()=>{BLK.wdColor=wc.value;saveBlk()}}
+document.getElementById("pickAddBtn").onclick=()=>addDate("pickAdd",PICK.days,savePick);
+document.getElementById("pickWeeks").onchange=e=>{PICK.weeks=+e.target.value||8;savePick()};
+meta();render();
+
+const notice=msg=>{const n=document.getElementById("notice");n.textContent=msg;n.hidden=!msg};
+const btn=document.getElementById("refresh"),btnTxt=btn.querySelector("span");
+// 미리보기(?demo): 실제 데이터에 예시로 깜빡임 두 종류와 알림 모양을 붙여 보여 준다
+let DEMO=/[?&]demo\b/.test(location.search);
+function demoize(d){
+  d=JSON.parse(JSON.stringify(d||{months:{}}));const picks=[];
+  const mk=Object.keys(d.months||{}).sort().find(k=>k>=TODAY.slice(0,7)&&Object.values(d.months[k].boats||{}).some(b=>b.s.some(v=>typeof v==="number"&&v>0)));
+  if(!mk)return d;const M=d.months[mk];M.reopen={};M.opened={};
+  const today=+TODAY.slice(8),cur=mk===TODAY.slice(0,7);
+  for(const[name,b]of Object.entries(M.boats))b.s.forEach((v,i)=>{if(typeof v==="number"&&v>0&&(!cur||i+1>=today))picks.push([name,i])});
+  const set=(F,[name,i])=>{const L=M.boats[name].s.length;const a=(F[name]||"0".repeat(L)).split("");a[i]="1";F[name]=a.join("")};
+  const step=Math.max(1,Math.floor(picks.length/6));const sel=[0,1,2,3,4,5].map(j=>picks[j*step]).filter(Boolean);
+  sel.slice(0,3).forEach(p=>set(M.reopen,p));sel.slice(3).forEach(p=>set(M.opened,p));
+  window.__demoSel={mk,sel};return d;
+}
+function demoPanel(){
+  if(!DEMO||document.getElementById("npv")||!window.__demoSel)return;
+  const{mk,sel}=window.__demoSel,M=st.seats[mk];if(!M)return;
+  const fmt=([name,i])=>{const y=+mk.slice(0,4),m=+mk.slice(5),dd=i+1;return`${m}/${dd}(${WD[new Date(y,m-1,dd).getDay()]}) ${name} ${M.boats[name].s[i]}석`};
+  const box=document.createElement("div");box.className="npv";box.id="npv";
+  const card=(t,b)=>`<div><i>낚</i><b>${t}<small>지금</small></b><span>${b}</span></div>`;
+  box.innerHTML=`<p class="notice" style="margin:0">미리보기 화면입니다. 깜빡이는 배와 아래 알림은 모양을 보여 주려고 붙인 예시예요 (예약 현황 자체는 실제).</p>`+
+    card(`빈자리 ${sel.length}곳`,sel.slice(0,3).map(fmt).join("<br>"))+
+    card(`취소로 다시 열린 자리 ${Math.min(3,sel.length)}곳`,sel.slice(0,3).map(fmt).join("<br>"))+
+    (sel.length>3?card(`예약이 새로 열림 ${sel.length-3}곳`,sel.slice(3).map(fmt).join("<br>")):"");
+  document.getElementById("notice").after(box);
+  st.m=Math.max(0,MONTHS.indexOf(mk));render();
+}
+function applyData(d){
+  window.__rawData=d;
+  if(DEMO){d=demoize(d);setTimeout(demoPanel,0)}
+  st.seats=d.months||{};st.status={updatedAt:d.updatedAt,ok:d.ok,error:(d.errors||[]).join(" / "),sources:d.sources||{}};st.loaded=true;render();
+}
+const IN_APP=!!window.__inScriptable; // 아이폰 Scriptable 앱 안에서 열렸는지
+async function load(manual){
+  if(IN_APP&&window.__seatsData){applyData(window.__seatsData);return}
+  if(manual){btn.disabled=true;btn.classList.add("busy");btnTxt.textContent="불러오는 중"}
+  try{
+    const r=await fetch("data/seats.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw new Error(r.status);
+    applyData(await r.json());notice("");
+  }catch(e){st.loaded=true;notice("예약 현황을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.");render()}
+  finally{btn.disabled=false;btn.classList.remove("busy");btnTxt.textContent="새로고침"}
+}
+btn.onclick=()=>load(true);
+// Scriptable 앱이 새로 확인한 결과를 넣어 줄 때 쓰는 연결 고리
+window.__applySeats=d=>{window.__seatsData=d;applyData(d)};
+const chk=document.getElementById("check"),chkTxt=chk.querySelector("span");
+window.__setChecking=(on,msg)=>{chk.classList.toggle("busy",!!on);chkTxt.textContent=on?"확인 중…":"지금 확인";notice(msg||"")};
+const SCRIPT_NAME="낚시배예약현황"; // 아이폰 Scriptable에 저장한 스크립트 이름
+chk.href="scriptable:///run/"+encodeURIComponent(SCRIPT_NAME);
+chk.removeAttribute("target");
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+chk.onclick=e=>{if(IN_APP){e.preventDefault();if(!chk.classList.contains("busy"))location.href="fishing://check?ym="+MONTHS[st.m]}
+  else if(!IOS){e.preventDefault();notice("웹 캘린더는 직접 확인하지 못해요(선사 사이트가 막아 둠). 아이폰에서는 이 버튼이 Scriptable 앱을 열어 확인하고, '웹 캘린더에도 올리기'를 켜 두면 결과가 여기에도 올라와요. PC에서는 PC 버전(exe)을 쓰세요.")}
+  else notice("아이폰 앱에서 확인해요. '웹 캘린더에도 올리기'를 켜 두었다면 확인이 끝난 뒤 이 페이지를 새로 고치면 반영돼요.")};
+// 설정(아이폰 앱 안에서만): 처음 열 때 확인할 기간
+if(IN_APP){
+  const sb=document.getElementById("setBtn"),sp=document.getElementById("setPanel"),sel=document.getElementById("aheadSel");
+  sb.hidden=false;
+  sb.onclick=()=>{sp.hidden=!sp.hidden;sb.setAttribute("aria-expanded",String(!sp.hidden))};
+  for(let n=1;n<=12;n++){const o=document.createElement("option");o.value=n;o.textContent=n===1?"1개월 (이번 달)":n+"개월";sel.append(o)}
+  sel.value=String(window.__ahead||1);
+  sel.onchange=()=>{const n=+sel.value;window.__ahead=n;syncTouch("ahead");location.href="fishing://settings?ahead="+n};
+  if(!window.__mode&&window.__settings&&window.__settings.mode)window.__mode=window.__settings.mode;
+  const ms=document.getElementById("modeSel");ms.value=window.__mode==="normal"?"normal":"fast";
+  ms.onchange=()=>{window.__mode=ms.value;syncTouch("mode");foldSums();location.href="fishing://settings?mode="+ms.value};
+}
+// GitHub 연결: 웹 캘린더에도 올리기(아이폰) + 아이폰·PC 설정 동기화
+if(IN_APP){
+  document.getElementById("fold-web").hidden=false;
+  window.__setWebUp=(on,msg)=>{window.__webUp=!!on;document.getElementById("sumWeb").textContent=on?"켜짐":"꺼짐";
+    document.getElementById("webState").innerHTML=(on?'<b style="color:#1f9d55">켜짐</b> — 확인할 때마다 웹 캘린더에도 올리고, 설정을 다른 기기와 맞춰요.':'<b>꺼짐</b> — 이 기기에서만 봐요.')+(msg?`<br><small>${String(msg).replace(/[<>&]/g,"")}</small>`:"");
+    document.getElementById("webOff").hidden=!on;document.getElementById("webSet").textContent=on?"토큰 바꾸기":"토큰 넣기"};
+  window.__setWebUp(window.__webUp);
+  document.getElementById("webSet").onclick=()=>{location.href="fishing://token?set"};
+  document.getElementById("webOff").onclick=()=>{location.href="fishing://token?off"};
+}
+// 선사 관리 (아이폰 앱·PC 버전): 선사 더하기·빼기, 선사별로 볼 배 고르기
+if(IN_APP){
+  const fs=document.getElementById("fold-sites");fs.hidden=false;
+  let work=SITE_DEFS.map(x=>({...x,boats:x.boats.map(b=>({...b}))}));
+  const list=document.getElementById("siteList"),found=document.getElementById("siteFound"),save=document.getElementById("siteSave");
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const dirty=()=>{save.disabled=false};
+  const sum=()=>{document.getElementById("sumSites").textContent=`${work.length}곳 · 배 ${work.reduce((a,x)=>a+x.boats.length,0)}척`};
+  const draw=()=>{list.innerHTML="";work.forEach((x,i)=>{const d=document.createElement("div");
+    d.innerHTML=`<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${esc(x.label)}</b><small class="muted">${esc(x.host)}</small><button type="button" class="mini" data-a="re">배 다시 찾기</button><button type="button" class="mini" data-a="del" style="color:#c0392b">빼기</button></div>
+      <div style="font-size:13px">${x.boats.map(b=>esc(b.name)).join(" · ")}</div>`;
+    d.querySelector('[data-a="del"]').onclick=()=>{if(work.length<=1)return;work.splice(i,1);draw();dirty()};
+    d.querySelector('[data-a="re"]').onclick=()=>{document.getElementById("siteUrl").value=x.host;find()};
+    list.append(d)});sum()};
+  const find=()=>{const v=document.getElementById("siteUrl").value.trim();if(!v)return;found.innerHTML='<small class="muted">배를 찾는 중…</small>';location.href="fishing://sites?find="+encodeURIComponent(v)};
+  document.getElementById("siteFind").onclick=find;
+  document.getElementById("siteUrl").onkeydown=e=>{if(e.key==="Enter")find()};
+  window.__sitesFound=r=>{
+    if(!r||!r.ok){found.innerHTML=`<small style="color:#c0392b">${esc((r&&r.error)||"찾지 못했어요")}</small>`;return}
+    const cur=work.find(x=>x.host===r.host),have=new Set(cur?cur.boats.map(b=>b.name):[]);
+    found.innerHTML=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0"><span>선사 이름</span><input id="fLabel" value="${esc(cur?cur.label:r.label)}" style="font:inherit;padding:4px 6px;border:1px solid var(--line,#ccd5dc);border-radius:6px;width:10em"><small class="muted">${esc(r.host)} · ${r.kind==="ss"?"선상24":"예약 목록"}</small></div>
+      <div id="fBoats" style="display:flex;flex-wrap:wrap;gap:4px 12px"></div>
+      <div style="margin-top:6px"><button type="button" class="sbtn" id="fAdd">${cur?"이 선사의 배 바꾸기":"이 선사 더하기"}</button> <button type="button" class="mini" id="fCancel">취소</button></div>`;
+    const fb=found.querySelector("#fBoats");
+    r.boats.forEach(b=>{const l=document.createElement("label");const t=!!b.taken;
+      l.innerHTML=`<input type="checkbox"${t?" disabled":""}> ${esc(b.name)}${t?` <small class="muted">(${esc(b.taken)}에 있음)</small>`:""}`;
+      l.firstChild.checked=!t&&(cur?have.has(b.name):!/공지|주차|안내|이벤트|예약/.test(b.name));l.firstChild.dataset.name=b.name;fb.append(l)});
+    found.querySelector("#fCancel").onclick=()=>{found.innerHTML=""};
+    found.querySelector("#fAdd").onclick=()=>{
+      const pick=[...fb.querySelectorAll("input:checked")].map(c=>r.boats.find(b=>b.name===c.dataset.name));
+      if(!pick.length){found.querySelector("#fAdd").textContent="배를 하나 이상 골라 주세요";return}
+      const old=cur?cur.boats:[],boats=pick.map(b=>{const o=old.find(x=>x.name===b.name);return{name:b.name,ab:(o&&o.ab)||abOf(b.name),pa:b.pa||(o&&o.pa)||0}});
+      const label=(found.querySelector("#fLabel").value||r.label||r.host).trim().slice(0,20);
+      if(cur){cur.boats=boats;cur.label=label}else work.push({id:"s"+Date.now().toString(36),label,kind:r.kind,host:r.host,step:r.step,boats});
+      found.innerHTML="";document.getElementById("siteUrl").value="";draw();dirty()};
+  };
+  save.onclick=()=>{window.__sites=work;syncTouch("sites");location.href="fishing://sites?save="+encodeURIComponent(JSON.stringify(work))};
+  const rs=document.getElementById("siteReset");let rsArm=false;
+  rs.onclick=()=>{if(!rsArm){rsArm=true;rs.textContent="한 번 더 누르면 기본 선사 다섯 곳으로 되돌려요";setTimeout(()=>{rsArm=false;rs.textContent="기본 선사로 되돌리기"},4000);return}location.href="fishing://sites?save=null"};
+  draw();
+}
+// 홈 화면 위젯에 합산할 선사 (아이폰 앱에서만)
+if(IN_APP&&!window.__isPC){
+  // 선사별로 묶어서 배를 중복 선택
+  const WS=Object.entries(SITE_LABEL);
+  const fw=document.getElementById("fold-widget"),box=document.getElementById("wSites");fw.hidden=false;
+  const ALL=BOATS.map(b=>b.name);
+  let on=new Set(Array.isArray(window.__wboats)&&window.__wboats.length?window.__wboats.filter(n=>ALL.includes(n)):ALL);
+  const boxes=[];
+  const sum=()=>{document.getElementById("sumWidget").textContent=on.size===ALL.length?"모든 배":on.size<=3?[...on].join("·"):`배 ${on.size}척`};
+  const save=()=>{sum();window.__wboats=[...on];syncTouch("widgetBoats");location.href="fishing://settings?wboats="+encodeURIComponent([...on].join("|"))};
+  WS.forEach(([u,lb])=>{const g=document.createElement("div");g.innerHTML=`<b style="font-size:12px;color:var(--mut,#6a7983)">${lb}</b>`;
+    const row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:4px 12px";
+    BOATS.filter(b=>b.u===u).forEach(b=>{const l=document.createElement("label");l.innerHTML=`<input type="checkbox"> ${b.name}`;const c=l.firstChild;c.checked=on.has(b.name);boxes.push([c,b.name]);
+      c.onchange=()=>{c.checked?on.add(b.name):on.delete(b.name);if(!on.size){on.add(b.name);c.checked=true}save()};row.append(l)});
+    g.append(row);box.append(g)});
+  const setAll=v=>{on=new Set(v?ALL:[]);boxes.forEach(([c,n])=>c.checked=on.has(n))};
+  document.getElementById("wAll").onclick=()=>{setAll(true);save()};
+  document.getElementById("wNone").onclick=()=>{setAll(false);sum();document.getElementById("sumWidget").textContent="배를 골라 주세요"};
+  sum();
+}
+load(false);
+// 설정 버튼: 웹에서도 '화면 표시'는 쓸 수 있게
+// 칸 음영: 출조일·일요일·토요일·짝수 달 — 색과 진하기(%)
+const TONE_DEF={go:{c:"#22a050",a:22},sun:{c:"#e0473a",a:8},sat:{c:"#2f6fde",a:9},even:{c:"#5a6470",a:7}};
+const TONE_LBL={go:"출조일(내 예약)",sun:"일요일",sat:"토요일",even:"짝수 달"};
+const toneOf=()=>{const t=lsGet("cellTone",null)||{},o={};for(const k in TONE_DEF){const x=t[k]||{};o[k]={c:/^#[0-9a-f]{6}$/i.test(x.c||"")?x.c:TONE_DEF[k].c,a:Math.max(0,Math.min(60,x.a==null?TONE_DEF[k].a:+x.a))}}return o};
+function applyTone(){const t=toneOf(),r=document.documentElement.style;
+  for(const k of ["go","sun","sat"])r.setProperty("--"+k,`color-mix(in srgb, ${t[k].c} ${t[k].a}%, var(--surface))`);
+  r.setProperty("--evenov",`color-mix(in srgb, ${t.even.c} ${t.even.a}%, transparent)`)}
+applyTone();
+function drawTone(){const box=document.getElementById("toneBox");if(!box)return;const t=toneOf();
+  box.innerHTML=Object.keys(TONE_DEF).map(k=>`<span>${TONE_LBL[k]}</span><input type="color" data-t="${k}" value="${t[k].c}" style="width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px"><input type="range" data-a="${k}" min="0" max="60" value="${t[k].a}"><small id="toneV-${k}">${t[k].a}%</small>`).join("");
+  const save=()=>{const o={};box.querySelectorAll("[data-t]").forEach(i=>{const k=i.dataset.t;o[k]={c:i.value,a:+box.querySelector(`[data-a="${k}"]`).value};document.getElementById("toneV-"+k).textContent=o[k].a+"%"});lsPut("cellTone",o);applyTone()};
+  box.querySelectorAll("input").forEach(i=>{i.oninput=save;i.onchange=()=>{save();syncTouch("tone")}})}
+(()=>{const sb=document.getElementById("setBtn"),sp=document.getElementById("setPanel");
+  if(!IN_APP){sb.hidden=false;sb.onclick=()=>{sp.hidden=!sp.hidden;sb.setAttribute("aria-expanded",String(!sp.hidden))};
+    ["fold-ahead","fold-watch","fold-mine"].forEach(id=>{const e=document.getElementById(id);if(e)e.hidden=true})}
+  drawTone();document.getElementById("toneReset").onclick=()=>{lsPut("cellTone",null);applyTone();drawTone();syncTouch("tone")};
+  const cb=document.getElementById("showWx");cb.checked=SHOW_WX;
+  const sum=()=>{document.getElementById("sumView").textContent=SHOW_WX?"날씨 켜짐":"날씨 꺼짐"};sum();
+  cb.onchange=()=>{SHOW_WX=cb.checked;syncTouch("showWx");try{localStorage.setItem("showWx",SHOW_WX?"1":"0")}catch(e){}sum();SHOW_WX?loadWx():render()};
+  loadWx();
+})();
+// 빈자리 알림 설정
+if(IN_APP){
+  const W=Object.assign({on:false,interval:60},window.__watch||{});
+  const $=id=>document.getElementById(id);
+  const allBoats=window.__boatsAll||BOATS.map(b=>b.name);
+  // 알림은 종류마다 조건(날짜·요일·남은 자리·어종·배)을 따로 정한다
+  const KINDS=[["reopen","취소로 다시 열린 자리","마감됐던 배에 자리가 다시 생기면 (캘린더에선 천천히 깜빡임)","blink"],
+    ["open","아직 안 열렸다가 새로 열린 예약","예약을 받지 않던 날에 예약이 열리면 (빠르게 깜빡임). 켜거나 조건을 바꾼 직후 첫 확인은 지금 상태만 기억해요","blink2"],
+    ["any","빈자리 있음","조건에 맞는 빈자리가 있으면 (한 번 알린 자리는 다시 마감됐다 열릴 때까지 다시 안 알림)",""]];
+  const legacy=()=>{const base={from:W.from||"",to:W.to||"",dows:W.dows,min:W.min,sp:W.sp,boats:W.boats};
+    const modes=Array.isArray(W.modes)?W.modes:(W.mode&&W.mode!=="any"?String(W.mode).split("+"):[]);const r={};(modes.length?modes:["any"]).forEach(m=>{r[m]={on:true,...base}});return r};
+  const RULES=W.rules&&typeof W.rules==="object"?W.rules:(W.from!==undefined||W.mode?legacy():{});
+  $("wSound").value=W.sound||"default";
+  $("wSoundTest").onclick=()=>{const k=$("wSound").value;if(window.__playMelody){window.__playMelody(k,true);notice(k==="off"?"소리 없음으로 알려요":"이 소리로 알려요")}else location.href="fishing://sound?k="+k};
+  $("wOn").checked=!!W.on;$("wForm").hidden=!W.on;$("wOn").onchange=()=>{$("wForm").hidden=!$("wOn").checked};
+  // 확인 간격: 목록에 있으면 고르고, 없으면 '직접 입력'에 분으로 넣어 둔다
+  const iv=+W.interval||60,inList=[...$("wInt").options].some(o=>o.value===String(iv));
+  $("wInt").value=inList?String(iv):"custom";$("wIntMin").value=iv;$("wIntCustom").hidden=inList;
+  $("wInt").addEventListener("change",()=>{const c=$("wInt").value==="custom";$("wIntCustom").hidden=!c;if(c)$("wIntMin").focus()});
+  const chips=(el,items,set,label)=>{el.innerHTML="";items.forEach(v=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=label(v);
+    b.setAttribute("aria-pressed",String(set.has(v)));b.onclick=()=>{set.has(v)?set.delete(v):set.add(v);if(!set.size)set.add(v);b.setAttribute("aria-pressed",String(set.has(v)))};el.append(b)})};
+  const forms={};
+  KINDS.forEach(([k,title,desc,sw])=>{
+    const R=Object.assign({on:false,from:"",to:"",dows:[0,1,2,3,4,5,6],min:1,sp:["j","f","u"],boats:[]},RULES[k]||{});
+    const box=document.createElement("div");box.className="wrule";
+    box.innerHTML=`<label class="wh"><input type="checkbox" data-f="on">${sw?`<i class="sw ${sw}"></i>`:""}${title}</label><small>${desc}</small>
+      <div class="wbody"><label>날짜 <input type="date" data-f="from"> ~ <input type="date" data-f="to"></label><small>시작을 비우면 오늘부터, 끝을 비우면 시작일부터 30일</small>
+      <div class="wrow"><span>요일</span><div class="chips" data-f="dows"></div></div>
+      <label>남은 자리 <select data-f="min"></select> 이상</label>
+      <div class="wrow"><span>어종</span><div class="chips" data-f="sp"></div></div>
+      <div class="wrow"><span>배 <button type="button" class="mini" data-f="all">모두</button><button type="button" class="mini" data-f="none">하나만</button></span><div class="chips" data-f="boats"></div></div></div>`;
+    const q=f=>box.querySelector(`[data-f="${f}"]`);
+    // 시작 날짜는 항상 오늘 이후: 비었거나 지난 날짜면 오늘로, 끝 날짜가 그보다 앞이면 비움(=시작일부터 30일)
+    const from0=!R.from||R.from<TODAY?TODAY:R.from;
+    q("on").checked=!!R.on;q("from").value=from0;q("to").value=R.to&&R.to>=from0?R.to:"";
+    q("from").min=TODAY;q("to").min=from0;
+    q("from").onchange=()=>{if(!q("from").value||q("from").value<TODAY)q("from").value=TODAY;q("to").min=q("from").value;if(q("to").value&&q("to").value<q("from").value)q("to").value=""};
+    const body=box.querySelector(".wbody");body.hidden=!R.on;q("on").onchange=()=>{body.hidden=!q("on").checked};
+    for(let n=1;n<=10;n++){const o=document.createElement("option");o.value=n;o.textContent=n+"석";q("min").append(o)}q("min").value=String(R.min||1);
+    const F={dows:new Set(R.dows&&R.dows.length?R.dows:[0,1,2,3,4,5,6]),sp:new Set(R.sp&&R.sp.length?R.sp:["j","f","u"]),boats:new Set(R.boats&&R.boats.length?R.boats:allBoats)};
+    chips(q("dows"),[1,2,3,4,5,6,0],F.dows,v=>WD[v]);chips(q("sp"),["j","f","u"],F.sp,v=>SP[v]);
+    const drawBoats=()=>chips(q("boats"),allBoats,F.boats,v=>v);drawBoats();
+    q("all").onclick=()=>{allBoats.forEach(b=>F.boats.add(b));drawBoats()};
+    q("none").onclick=()=>{F.boats.clear();F.boats.add(allBoats[0]);drawBoats()};
+    forms[k]=()=>({on:q("on").checked,from:q("from").value,to:q("to").value,dows:[...F.dows],min:+q("min").value,sp:[...F.sp],boats:F.boats.size===allBoats.length?[]:[...F.boats]});
+    $("wRules").append(box);
+  });
+  // 미리보기: 깜빡임 예시를 붙이고, 아이폰·PC 알림도 예시로 한 번 보냄
+  $("wTest").onclick=()=>{
+    DEMO=!DEMO;const old=document.getElementById("npv");if(old)old.remove();
+    if(window.__rawData)applyData(window.__rawData);
+    $("wTest").querySelector("span").textContent=DEMO?"미리보기 끄기":"알림·깜빡임 미리보기";
+    if(DEMO)setTimeout(()=>{const sel=(window.__demoSel&&window.__demoSel.sel)||[],M=window.__demoSel&&st.seats[window.__demoSel.mk];
+      const lines=sel.map(([name,i])=>{const mk=window.__demoSel.mk,m=+mk.slice(5),dd=i+1;return`${m}/${dd}(${WD[new Date(+mk.slice(0,4),m-1,dd).getDay()]}) ${name} ${M.boats[name].s[i]}석`});
+      location.href="fishing://testnote?d="+encodeURIComponent(JSON.stringify(lines))},300);
+  };
+  $("wSave").onclick=()=>{
+    const rules={};KINDS.forEach(([k])=>{rules[k]=forms[k]()});
+    const ivOf=()=>{if($("wInt").value!=="custom")return +$("wInt").value;const n=Math.round(+$("wIntMin").value);return Number.isFinite(n)&&n>0?Math.min(10080,Math.max(10,n)):60};
+    const cfg={on:$("wOn").checked,interval:ivOf(),sound:$("wSound").value,rules};$("wIntMin").value=cfg.interval;
+    window.__watch=cfg;syncTouch("watch");render();location.href="fishing://watch?cfg="+encodeURIComponent(JSON.stringify(cfg));
+  };
+}
+if(!IN_APP){
+  setInterval(()=>{if(!document.hidden)load(false)},10*60*1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load(false)});
+}
+</script>
+
+</body>
+</html>
