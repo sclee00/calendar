@@ -48,6 +48,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height
 .t.mine::after{content:"★";position:absolute;top:-7px;right:-6px;font-size:11px;line-height:1;color:#f5b301;text-shadow:0 0 2px #fff,0 0 2px #fff}
 .mybtn{font:inherit;font-size:12px;font-weight:700;border:1.5px solid #f5b301;border-radius:999px;padding:3px 9px;background:transparent;color:#a67800;cursor:pointer;white-space:nowrap}
 .mybtn.on{background:#f5b301;color:#fff}
+.bkbtn{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:999px;padding:4px 10px;background:#13a06e;color:#fff;cursor:pointer;white-space:nowrap}
 .row,.cal .t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .msheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
 .msheet>div{width:min(420px,100%);margin:0 8px 10px;display:grid;gap:8px}
@@ -358,6 +359,15 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <label id="mineCalAddL" hidden><input type="checkbox" id="mineCalAdd"> 내 예약을 아이폰 캘린더에 일정으로 추가</label>
       <label id="mineCalReadL" hidden><input type="checkbox" id="mineCalRead"> 아이폰 캘린더에서 배 이름이 들어간 일정을 내 예약으로 표시</label>
     </div></details>
+    <details class="fold" id="fold-book" hidden><summary>원클릭 예약 <small class="fs" id="sumBook"></small></summary><div class="fbody">
+      <small style="flex-basis:100%">채워 두면 날짜를 눌렀을 때 남은 자리가 있는 배 옆에 <b>예약</b> 버튼이 생겨요. 누르면 앱 안에서 선사 예약 화면이 열리고 아래 정보·인원·필수 동의가 채워져요. <b>마지막 [예약하기]는 직접</b> 눌러요. 이 정보는 이 아이폰에만 저장돼요(로그인·비밀번호는 쓰지 않아요).</small>
+      <label>예약자명 <input id="bkName" autocomplete="name" style="width:7em"></label>
+      <label>입금자명 <input id="bkDep" placeholder="다를 때만" style="width:7em"></label>
+      <label>휴대전화 <input id="bkTel" type="tel" inputmode="tel" placeholder="010-0000-0000" style="width:9.5em"></label>
+      <label>인원 <select id="bkN"></select></label>
+      <label style="flex-basis:100%">원하는 자리 번호 <input id="bkSeats" inputmode="numeric" placeholder="예: 1, 2, 20 (선상24 배만, 앞 번호부터)" style="width:16em"></label>
+      <span style="flex-basis:100%"><button type="button" id="bkSave">저장</button> <button type="button" id="bkDel">지우기</button> <small id="bkMsg"></small></span>
+    </div></details>
     <details class="fold" id="fold-watch"><summary>빈자리 알림 <small class="fs" id="sumWatch"></small></summary><div class="fbody">
     <div class="wbox" id="wBox">
       <label class="wsw"><input type="checkbox" id="wOn"> <b>빈자리 알림</b> <span class="muted">내가 확인하지 않아도 정해 둔 간격으로 확인하고 알려줘요</span></label>
@@ -426,6 +436,19 @@ const BOATS=ORDER.map(([name,u,ab],id)=>({id,name,u,ab,bus:KIND[u]==="bus"}));
 // 고른 날짜·배로 바로 가는 주소 (선상24: 그 일정의 예약 화면, 없으면 그 달 일정표)
 const PA={"와이파이호":5264,"욜로호":5725,"시크릿호":5342,"베스트1호":5339,"베스트3호":5340,"제트호":5341,"왕만두호":5283,"모비딕호":4465,"마루호":6233,"스모키호":6232,"로또호":6362,"전국 시크릿 블랙":3199,"전국 시크릿 레드":3201,"전국 시크릿 3호":6136}; // 더피싱 배 번호
 SITE_DEFS.forEach(x=>x.boats.forEach(b=>{if(b.pa&&!PA[b.name])PA[b.name]=b.pa}));
+// 원클릭 예약 (아이폰 앱): 예약자 정보가 저장돼 있고 남은 자리가 있으면 '예약' 버튼
+let BOOK=window.__book||null;
+const BOOK_OK=IN_APP0()&&!window.__isPC;
+function IN_APP0(){return !!window.__inScriptable}
+function bookBtn(b,mk,d,s,n){
+  if(!BOOK_OK||!BOOK||!BOOK.name||s!=="open"||b.bus)return"";
+  const kind=KIND[b.u],M=monthBoats(mk)[b.name]||{},no=M.no&&M.no[d-1];
+  if(kind==="ss"&&!no)return"";
+  if(kind!=="ss"&&kind!=="tf")return"";
+  const info={url:bookUrl(b,mk,d,s),date:mk.replace("-","")+pad(d),pa:PA[b.name]||"",n:Math.min(+BOOK.n||1,+n||1),key:`${mk}|${b.name}|${d}`};
+  return`<button type="button" class="bkbtn" data-bk="${escH(JSON.stringify(info))}" title="${b.name} 예약 화면을 열고 정보를 채워요">예약</button>`;
+}
+window.__bookDone=k=>{if(!MINE.has(k))toggleMine(k);__setChecking(false,"예약을 마친 것 같아요. 내 예약(★)으로 표시했어요. 입금 안내가 있으면 꼭 확인하세요.")};
 function bookUrl(b,mk,d,s){
   const M=monthBoats(mk)[b.name]||{},no=M.no&&M.no[d-1];
   if(KIND[b.u]==="ss"){
@@ -735,12 +758,13 @@ function panel(){
   const dk=`${mk}-${pad(d)}`,blk=dk>=TODAY&&isBlk(dk);
   const rows=blk?[]:cellRows(mk,d).map(r=>({...r,n:MB[r.b.name].s[d-1]}));
   let h=`<h2>${M}/${d} (${w})</h2><div class="tideinfo"><span class="tp" style="background:${rcol(T[1])}">${T[1]}cm</span>${T[0]}</div>`;
-  h+=rows.length?rows.map(r=>{const{b,s,sp,n}=r,ft=flagTxt(r);return`<div class="row" data-k="${mk}|${b.name}|${d}">${badge(b,s+flagCls(r),sp,ft||LBL[s],"width:36px;height:24px")}<span class="nm"><span>${b.name}</span><small>${s==="cancel"&&sp==="u"&&!r.fn?"":spText(r)+" · "}${s==="open"?n+"석 남음"+(ft?" · "+ft:""):LBL[s]}</small></span>${(()=>{const k=`${mk}|${b.name}|${d}`;return MINE.has(k)?`<span class="mybtn on">★ 내 예약</span>`:MINE_CAL.has(k)?`<span class="mybtn cal" title="아이폰 캘린더 일정">📅 내 예약</span>`:""})()}<a href="${bookUrl(b,mk,d,s)}" target="fish_${b.u}" aria-label="${b.name} 예약 페이지">${LINK}</a></div>`}).join("")
+  h+=rows.length?rows.map(r=>{const{b,s,sp,n}=r,ft=flagTxt(r);return`<div class="row" data-k="${mk}|${b.name}|${d}">${badge(b,s+flagCls(r),sp,ft||LBL[s],"width:36px;height:24px")}<span class="nm"><span>${b.name}</span><small>${s==="cancel"&&sp==="u"&&!r.fn?"":spText(r)+" · "}${s==="open"?n+"석 남음"+(ft?" · "+ft:""):LBL[s]}</small></span>${(()=>{const k=`${mk}|${b.name}|${d}`;return MINE.has(k)?`<span class="mybtn on">★ 내 예약</span>`:MINE_CAL.has(k)?`<span class="mybtn cal" title="아이폰 캘린더 일정">📅 내 예약</span>`:""})()}${bookBtn(b,mk,d,s,n)}<a href="${bookUrl(b,mk,d,s)}" target="fish_${b.u}" aria-label="${b.name} 예약 페이지">${LINK}</a></div>`}).join("")
     :blk?`<p class="none">🚫 출조불가로 정해 둔 날이에요${blkNote(dk)?` — <b${blkColor(dk)?` style="color:${blkColor(dk)}"`:""}>${escH(blkNote(dk))}</b>`:""}. 선사 사이트를 읽지 않아요.</p>`:`<p class="none">${!st.loaded?"예약 현황을 불러오는 중입니다.":"이 날짜는 예약 정보가 없습니다."}</p>`;
   if(dk>=TODAY){const wdBlk=wdOn(dk);
     h+=`<div class="dayacts">${wdBlk?`<button type="button" class="mini" data-day="blk">매주 ${w}요일 출조불가 · 이 날 바꾸기</button>`:`<button type="button" class="mini" data-day="blk">${BLK.days.has(dk)?"출조불가 이유·해제":"🚫 출조불가로 표시"}</button>`}<button type="button" class="mini" data-day="pick">${PICK.days.has(dk)?"골라 보기에서 빼기":"⭐ 골라 보기에 넣기"}</button></div>`}
   const pn=document.getElementById("panel");pn.innerHTML=h;
   pn.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>b.dataset.day==="blk"?daySheet(dk):dayToggle(dk,b.dataset.day));
+  pn.querySelectorAll("[data-bk]").forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();location.href="fishing://book?go="+encodeURIComponent(b.dataset.bk);__setChecking(false,"예약 화면을 여는 중…")});
 }
 function stamp(){
   const el=document.getElementById("stamp"),s=st.status;
@@ -1064,6 +1088,19 @@ if(IN_APP){
   const rs=document.getElementById("siteReset");let rsArm=false;
   rs.onclick=()=>{if(!rsArm){rsArm=true;rs.textContent="한 번 더 누르면 기본 선사 다섯 곳으로 되돌려요";setTimeout(()=>{rsArm=false;rs.textContent="기본 선사로 되돌리기"},4000);return}location.href="fishing://sites?save=null"};
   draw();
+}
+// 원클릭 예약: 예약자 정보 (아이폰 앱에서만, 이 아이폰에만 저장)
+if(BOOK_OK){
+  const $=id=>document.getElementById(id),fb=$("fold-book");fb.hidden=false;
+  $("bkN").innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}명</option>`).join("");
+  const fill=()=>{const b=BOOK||{};$("bkName").value=b.name||"";$("bkDep").value=b.dep||"";$("bkTel").value=b.tel||"";$("bkN").value=String(b.n||1);$("bkSeats").value=b.seats||"";
+    $("sumBook").textContent=b.name?`${b.name} · ${b.n||1}명`:"꺼짐"};
+  fill();
+  $("bkSave").onclick=()=>{const tel=$("bkTel").value.replace(/\D/g,""),name=$("bkName").value.trim();
+    if(!name||!/^01\d{8,9}$/.test(tel)){$("bkMsg").textContent="예약자명과 휴대전화(010…)를 넣어 주세요.";return}
+    BOOK={name,dep:$("bkDep").value.trim(),tel,n:+$("bkN").value||1,seats:$("bkSeats").value.replace(/[^\d,\s]/g,"").trim()};
+    location.href="fishing://book?save="+encodeURIComponent(JSON.stringify(BOOK));fill();$("bkMsg").textContent="저장했어요. 날짜를 누르면 남은 자리가 있는 배 옆에 '예약' 버튼이 보여요.";render()};
+  $("bkDel").onclick=()=>{BOOK=null;location.href="fishing://book?save=null";fill();$("bkMsg").textContent="지웠어요.";render()};
 }
 // 홈 화면 위젯에 합산할 선사 (아이폰 앱에서만)
 if(IN_APP&&!window.__isPC){

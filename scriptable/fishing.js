@@ -1028,6 +1028,88 @@ async function calendarWidget() {
   return w;
 }
 
+// ── 원클릭 예약: 선사 예약 화면을 앱 안에서 열고 예약자 정보·인원·동의를 미리 채운다.
+// 마지막 [예약하기]/[예약신청하기]는 사용자가 직접 누른다. 아이디·비밀번호는 쓰지 않는다(두 예약 방식 모두 로그인 없이 예약).
+function bookFillSrc(b, p) {
+  const tel = String(p.tel || "").replace(/\D/g, "");
+  const t = tel.length === 10 ? [tel.slice(0, 3), tel.slice(3, 6), tel.slice(6)] : [tel.slice(0, 3), tel.slice(3, 7), tel.slice(7)];
+  const P = { date: b.date, pa: b.pa || "", n: Math.max(1, +b.n || 1), name: p.name || "", dep: p.dep || "", tel: t, seats: String(p.seats || "").split(/[^\d]+/).filter(Boolean) };
+  return `(function(P){
+  var d=document,txt=d.body?d.body.innerText:"";
+  function banner(m,c){var x=d.getElementById("fishBk");if(!x){x=d.createElement("div");x.id="fishBk";x.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;padding:10px 12px;border-radius:12px;color:#fff;font:600 14px/1.4 -apple-system,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)";x.onclick=function(){x.remove()};d.body.appendChild(x)}x.style.background=c||"#13a06e";x.textContent=m}
+  function setv(el,v){if(!el||v===""||el.value===v)return;el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}
+  function hl(el){if(!el)return;el.style.outline="4px solid #13a06e";el.style.outlineOffset="3px";if(!window.__fishHl){window.__fishHl=1;el.scrollIntoView({block:"center"})}}
+  // 앱 안 화면은 확인창이 안 뜰 수 있어: 마지막 버튼을 직접 누른 것으로 확인을 대신하고, 안내·오류 문구는 위쪽 띠로 보여 줌
+  if(!window.__fishDlg){window.__fishDlg=1;window.confirm=function(){return true};window.alert=function(m){banner(String(m||"").trim(),"#c0392b")}}
+  function radio(f,n,v){var r=[].slice.call(f.querySelectorAll('input[name="'+n+'"]')).filter(function(x){return x.value===v})[0];if(r&&!r.checked)r.click()}
+  // 선상24 (루키나·동양 등)
+  var sf=d.getElementById("form-reservation");
+  if(sf){
+    if(!window.__fishOk){window.__fishOk=1;
+      for(var i=0;i<30;i++){var c=+((d.querySelector(".people_count")||{}).textContent||0);if(!c||c===P.n)break;var b=d.querySelector(c<P.n?".user_count .plus":".user_count .minus");if(!b)break;b.click()}
+      var want=P.n-sf.querySelectorAll('input[name="select_seat_nos[]"]:checked').length;
+      P.seats.forEach(function(no){if(want<=0)return;var x=d.getElementById("select_seat_nos_num_"+no);if(x&&!x.disabled&&!x.checked&&!/disable|sold|reserv|off/i.test((x.className||"")+" "+((x.nextElementSibling||{}).className||""))){x.click();if(x.checked)want--}});
+      setv(sf.querySelector('[name="name"]'),P.name);setv(sf.querySelector('[name="deposit_name"]'),P.dep);
+      setv(sf.querySelector('[name="phone1"]'),P.tel[0]);setv(sf.querySelector('[name="phone2"]'),P.tel[1]);setv(sf.querySelector('[name="phone3"]'),P.tel[2]);
+      var all=sf.querySelector('[name="all_check"]');if(all&&!all.checked)all.click();
+      [].forEach.call(sf.querySelectorAll('input[name="agree_rule[]"]'),function(x){if(!x.checked)x.click()});
+    }
+    if(!window.__fishMsg){window.__fishMsg=1;banner("예약자 정보·인원("+P.n+"명)"+(P.seats.length?"·원하는 자리":"")+"·동의를 채웠어요. 자리·금액을 확인하고 아래 [예약하기]를 누르면 바로 신청돼요. (이 안내는 누르면 사라져요)")}
+    hl(d.getElementById("btn_payment"));return "filled";
+  }
+  // 칸피싱·제일 등 예약 프로그램: 예약 목록 → 그 날짜·배의 예약 1단계 화면으로
+  var f=d.forms.insert_form;
+  if(!f){
+    if(window.__fishNav)return "list";
+    var a=[].slice.call(d.querySelectorAll("[onclick*='popup.step1.php']")).map(function(e){return(/'([^']*popup\\.step1\\.php\\?[^']*)'/.exec(e.getAttribute("onclick"))||[])[1]}).filter(function(u){return u&&u.indexOf("date="+P.date)>=0&&(!P.pa||u.indexOf("PA_N_UID="+P.pa)>=0)});
+    if(a.length){window.__fishNav=1;location.href=a[0].replace(/&amp;/g,"&");return "list"}
+    if(/(완료|접수)\\s*되었|예약이\\s*완료|신청이\\s*완료|예약\\s*완료/.test(txt)&&!d.forms.length)return "after";
+    return "other";
+  }
+  if(!f.BI_IN){ // 낚시 종류 고르기
+    var ps=[].slice.call(f.querySelectorAll('input[name="PS_N_UID"]')).filter(function(x){return !x.disabled});
+    if(ps.length===1&&!window.__fishPs){window.__fishPs=1;ps[0].click();return "pick"}
+    banner("낚시 종류를 골라 주세요. 고르면 나머지는 채워 드려요.","#1f5f99");return "pick";
+  }
+  if(!window.__fishOk){window.__fishOk=1;
+    var opt=[].slice.call(f.BI_IN.options).map(function(o){return o.value});if(opt.indexOf(String(P.n))>=0)setv(f.BI_IN,String(P.n));
+    setv(f.BI_NAME,P.name);setv(f.BI_BANK,P.dep);setv(f.BI_TEL1,P.tel[0]);setv(f.BI_TEL2,P.tel[1]);setv(f.BI_TEL3,P.tel[2]);
+    radio(f,"agree","Y");radio(f,"BI_3JA","1");radio(f,"BI_AD","0");
+  }
+  var st=d.getElementsByName("seat[]").length;
+  if(!window.__fishMsg){window.__fishMsg=1;banner("예약자 정보·인원("+P.n+"명)·필수 동의를 채웠어요(광고 수신은 '동의 안 함'). "+(st?"자리를 "+P.n+"개 골라 주시고, ":"")+"확인하고 아래 [예약신청하기]를 누르면 바로 신청돼요. (이 안내는 누르면 사라져요)")}
+  hl(f.querySelector('#submit,[type="submit"]'));return "filled";
+})(${JSON.stringify(P)})`;
+}
+
+async function bookOpen(b, prof) {
+  const v = new WebView();
+  let open = true, filled = false, seen = false;
+  const src = bookFillSrc(b, prof);
+  v.shouldAllowRequest = (req) => {
+    const u = req.url || "";
+    if (/^(tel|sms|mailto|kakao|kakaotalk|itms-apps|intent):/i.test(u)) { Safari.open(u); return false; }
+    return true;
+  };
+  const wait = (ms) => new Promise((r) => Timer.schedule(ms, false, r));
+  try { await Promise.race([v.loadURL(b.url), wait(8000)]); } catch (e) {}
+  v.present(true).then(() => { open = false; }, () => { open = false; });
+  while (open) {
+    let r = null;
+    try { r = await Promise.race([v.evaluateJavaScript(src), wait(4000).then(() => null)]); } catch (e) {}
+    if (r === "filled") filled = true;
+    else if (filled && r === "after") seen = true; // 채운 뒤 완료 안내 화면으로 바뀐 것 같음
+    await wait(1200);
+  }
+  if (!filled) return false;
+  const a = new Alert();
+  a.title = seen ? "예약이 접수된 것 같아요" : "예약을 마치셨나요?";
+  a.message = "내 예약(★)으로 표시해 둘까요? 입금 안내가 있었다면 기한 안에 입금하세요.";
+  a.addAction("네, 내 예약으로 표시");
+  a.addCancelAction("아니요");
+  return (await a.presentAlert()) === 0;
+}
+
 async function run() {
   if (config.runsInWidget && !/알림/.test(String(args.widgetParameter || ""))) {
     // 홈 화면 위젯(기본): 작은 달력. 위젯 설정의 Parameter에 '알림'이라고 적으면 예전처럼 빈자리 알림 위젯.
@@ -1122,7 +1204,7 @@ async function main(wv, say, wvClosed) {
   // 아이폰 캘린더에서 읽은 내 예약 (기본 켜짐): 화면은 지난번 결과로 먼저 그리고, 다 읽으면 바꿔 넣는다
   const calOn = !settings.mineCal || settings.mineCal.read !== false;
   const calKeys = calOn ? (settings.mineCalKeys || []) : [];
-  const injectNow = () => `<script>window.__inScriptable=true;window.__sites=${JSON.stringify(SITES.map(({ info, ...x }) => ({ ...x, boats: info })))};window.__seatsData=${JSON.stringify(old)};window.__checked=${JSON.stringify([...checked])};window.__ahead=${ahead};window.__blocked=${JSON.stringify(loadSettings().blocked || null)};window.__webUp=${Keychain.contains(TOKEN_KEY)};window.__startYm=${JSON.stringify(((args.queryParameters || {}).ym || "").slice(0, 7))};window.__mode=${JSON.stringify(settings.mode === "normal" ? "normal" : "fast")};window.__wboats=${JSON.stringify(loadSettings().widgetBoats || null)};window.__watch=${JSON.stringify(loadSettings().watch || null)};window.__boatsAll=${JSON.stringify(KEEP)};window.__mine=${JSON.stringify(loadSettings().mine || [])};window.__mineCal=${JSON.stringify(calKeys)};window.__mineOpt=${JSON.stringify(settings.mineCal || {})};</script>`;
+  const injectNow = () => `<script>window.__inScriptable=true;window.__sites=${JSON.stringify(SITES.map(({ info, ...x }) => ({ ...x, boats: info })))};window.__seatsData=${JSON.stringify(old)};window.__checked=${JSON.stringify([...checked])};window.__ahead=${ahead};window.__blocked=${JSON.stringify(loadSettings().blocked || null)};window.__webUp=${Keychain.contains(TOKEN_KEY)};window.__startYm=${JSON.stringify(((args.queryParameters || {}).ym || "").slice(0, 7))};window.__mode=${JSON.stringify(settings.mode === "normal" ? "normal" : "fast")};window.__wboats=${JSON.stringify(loadSettings().widgetBoats || null)};window.__watch=${JSON.stringify(loadSettings().watch || null)};window.__boatsAll=${JSON.stringify(KEEP)};window.__mine=${JSON.stringify(loadSettings().mine || [])};window.__mineCal=${JSON.stringify(calKeys)};window.__mineOpt=${JSON.stringify(settings.mineCal || {})};window.__book=${JSON.stringify(loadSettings().book || null)};</script>`;
   let busy = false;
   const queue = [];
   const js = (code) => wv.evaluateJavaScript(code).catch(() => null);
@@ -1337,6 +1419,19 @@ async function main(wv, say, wvClosed) {
         saveSettings({ ...cur, mine: list });
         if (key && cur.mineCal && cur.mineCal.add) (on ? calAdd(key) : calRemove(key)).then(() => js(`__setChecking(false, ${JSON.stringify(on ? "내 예약으로 표시하고 아이폰 캘린더에 추가했어요." : "내 예약을 해제하고 캘린더 일정도 지웠어요.")})`));
       } catch (e) {}
+      return false;
+    }
+    if (u.startsWith("fishing://book?save=")) { // 원클릭 예약: 예약자 정보 저장 (이 아이폰에만)
+      try { const b = JSON.parse(decodeURIComponent(u.slice(20))); saveSettings({ ...loadSettings(), book: b && b.name ? b : null }); } catch (e) {}
+      return false;
+    }
+    if (u.startsWith("fishing://book?go=")) { // 원클릭 예약: 예약 화면을 열고 미리 채움 (마지막 버튼은 사용자가)
+      let b = null; try { b = JSON.parse(decodeURIComponent(u.slice(18))); } catch (e) {}
+      const prof = loadSettings().book;
+      if (b && prof && /^https:\/\//.test(b.url)) bookOpen(b, prof).then((done) => {
+        if (done) js(`__bookDone(${JSON.stringify(b.key)})`);
+        else js(`__setChecking(false, "예약 화면을 닫았어요. 예약을 마쳤다면 그 배를 꾹 눌러 '내 예약'으로 표시해 두세요.")`);
+      });
       return false;
     }
     if (u.startsWith("fishing://minecal")) { // 아이폰 캘린더 연동 켜기/끄기
