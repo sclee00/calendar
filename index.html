@@ -360,13 +360,15 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <label id="mineCalReadL" hidden><input type="checkbox" id="mineCalRead"> 아이폰 캘린더에서 배 이름이 들어간 일정을 내 예약으로 표시</label>
     </div></details>
     <details class="fold" id="fold-book" hidden><summary>원클릭 예약 <small class="fs" id="sumBook"></small></summary><div class="fbody">
-      <small style="flex-basis:100%">채워 두면 날짜를 눌렀을 때 남은 자리가 있는 배 옆에 <b>예약</b> 버튼이 생겨요. 누르면 앱 안에서 선사 예약 화면이 열리고 아래 정보·인원·필수 동의가 채워져요. <b>마지막 [예약하기]는 직접</b> 눌러요. 이 정보는 이 아이폰에만 저장돼요(로그인·비밀번호는 쓰지 않아요).</small>
+      <small style="flex-basis:100%">채워 두면 날짜를 눌렀을 때 남은 자리가 있는 배 옆에 <b>예약</b> 버튼이 생겨요. 누르면 앱 안에서 선사 예약 화면이 열리고 아래 정보·인원·필수 동의가 채워져요. <b>마지막 [예약하기]는 직접</b> 눌러요. 이 정보는 이 아이폰에만 저장돼요.</small>
       <label>예약자명 <input id="bkName" autocomplete="name" style="width:7em"></label>
       <label>입금자명 <input id="bkDep" placeholder="다를 때만" style="width:7em"></label>
       <label>휴대전화 <input id="bkTel" type="tel" inputmode="tel" placeholder="010-0000-0000" style="width:9.5em"></label>
       <label>인원 <select id="bkN"></select></label>
       <label style="flex-basis:100%">원하는 자리 번호 <input id="bkSeats" inputmode="numeric" placeholder="예: 1, 2, 20 (선상24 배만, 앞 번호부터)" style="width:16em"></label>
       <span style="flex-basis:100%"><button type="button" id="bkSave">저장</button> <button type="button" id="bkDel">지우기</button> <small id="bkMsg"></small></span>
+      <span style="flex-basis:100%;margin-top:6px"><b>로그인해서 예약</b> <small>선사 로그인 정보를 넣어 두면 예약 화면을 열기 전에 먼저 로그인해요(회원 예약). 비밀번호는 아이폰 키체인에만 저장되고 이 화면에도 보이지 않아요. 로그인에 실패하면 비회원 예약으로 채워요.</small></span>
+      <div id="bkLogins" style="flex-basis:100%;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 8px;align-items:center"></div>
     </div></details>
     <details class="fold" id="fold-watch"><summary>빈자리 알림 <small class="fs" id="sumWatch"></small></summary><div class="fbody">
     <div class="wbox" id="wBox">
@@ -1096,6 +1098,16 @@ if(BOOK_OK){
   const fill=()=>{const b=BOOK||{};$("bkName").value=b.name||"";$("bkDep").value=b.dep||"";$("bkTel").value=b.tel||"";$("bkN").value=String(b.n||1);$("bkSeats").value=b.seats||"";
     $("sumBook").textContent=b.name?`${b.name} · ${b.n||1}명`:"꺼짐"};
   fill();
+  // 로그인 정보: 선상24 선사들은 계정 하나, 그 밖은 선사(주소)마다
+  let LG=window.__bookLogins||{};
+  const groups=()=>{const m=new Map();SITE_DEFS.forEach(x=>{if(x.kind!=="ss"&&x.kind!=="tf")return;const g=/(^|\.)sunsang24\.com$/.test(x.host)?"sunsang24":x.host.replace(/^www\./,"");
+    const l=g==="sunsang24"?"선상24":x.label||x.host;m.set(g,m.has(g)&&g==="sunsang24"?m.get(g)+"·"+(x.label||x.host):g==="sunsang24"?"선상24 ("+(x.label||x.host):l)});
+    return [...m].map(([g,l])=>[g,g==="sunsang24"?l+")":l])};
+  const drawLg=()=>{$("bkLogins").innerHTML=groups().map(([g,l])=>`<span>${escH(l)}</span><small>${LG[g]?"저장됨 · "+escH(LG[g]):"없음"}</small><button type="button" data-lg="${escH(g)}" data-l="${escH(l)}">${LG[g]?"바꾸기":"넣기"}</button>${LG[g]?`<button type="button" data-lgdel="${escH(g)}" data-l="${escH(l)}">지우기</button>`:"<span></span>"}`).join("");
+    $("bkLogins").querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{location.href="fishing://book?login="+encodeURIComponent(b.dataset.lg)+"&label="+encodeURIComponent(b.dataset.l)});
+    $("bkLogins").querySelectorAll("[data-lgdel]").forEach(b=>b.onclick=()=>{if(confirm(b.dataset.l+" 로그인 정보를 지울까요?"))location.href="fishing://book?login="+encodeURIComponent(b.dataset.lgdel)+"&label="+encodeURIComponent(b.dataset.l)+"&del=1"})};
+  window.__bookLoginSet=(v,msg)=>{LG=v||{};drawLg();if(msg)$("bkMsg").textContent=msg};
+  drawLg();
   $("bkSave").onclick=()=>{const tel=$("bkTel").value.replace(/\D/g,""),name=$("bkName").value.trim();
     if(!name||!/^01\d{8,9}$/.test(tel)){$("bkMsg").textContent="예약자명과 휴대전화(010…)를 넣어 주세요.";return}
     BOOK={name,dep:$("bkDep").value.trim(),tel,n:+$("bkN").value||1,seats:$("bkSeats").value.replace(/[^\d,\s]/g,"").trim()};
