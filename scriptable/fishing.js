@@ -1163,6 +1163,9 @@ async function run() {
     // 단축어 자동화(앱을 열지 않고 실행): 캘린더 결과를 새로 받아 두고, 알림 조건도 확인
     let out = "";
     try { out = await backgroundCheck(); } catch (e) { out = "오류: " + e.message; }
+    if (loadSettings().bgNote) { // 시험용: 자동 실행할 때마다 결과를 알림으로
+      try { const n = new Notification(); n.title = "자동 확인 완료 " + new Date().toTimeString().slice(0, 5); n.body = out; await fishNote(n).schedule(); } catch (e) {}
+    }
     Script.setShortcutOutput(out);
     return;
   }
@@ -1247,7 +1250,7 @@ async function main(wv, say, wvClosed) {
   // 아이폰 캘린더에서 읽은 내 예약 (기본 켜짐): 화면은 지난번 결과로 먼저 그리고, 다 읽으면 바꿔 넣는다
   const calOn = !settings.mineCal || settings.mineCal.read !== false;
   const calKeys = calOn ? (settings.mineCalKeys || []) : [];
-  const injectNow = () => `<script>window.__inScriptable=true;window.__sites=${JSON.stringify(SITES.map(({ info, ...x }) => ({ ...x, boats: info })))};window.__seatsData=${JSON.stringify(old)};window.__checked=${JSON.stringify([...checked])};window.__ahead=${ahead};window.__blocked=${JSON.stringify(loadSettings().blocked || null)};window.__webUp=${Keychain.contains(TOKEN_KEY)};window.__startYm=${JSON.stringify(((args.queryParameters || {}).ym || "").slice(0, 7))};window.__mode=${JSON.stringify(settings.mode === "normal" ? "normal" : "fast")};window.__wboats=${JSON.stringify(loadSettings().widgetBoats || null)};window.__watch=${JSON.stringify(loadSettings().watch || null)};window.__boatsAll=${JSON.stringify(KEEP)};window.__mine=${JSON.stringify(loadSettings().mine || [])};window.__mineCal=${JSON.stringify(calKeys)};window.__mineOpt=${JSON.stringify(settings.mineCal || {})};window.__book=${JSON.stringify(loadSettings().book || null)};window.__bookLogins=${JSON.stringify(bookLogins())};</script>`;
+  const injectNow = () => `<script>window.__inScriptable=true;window.__sites=${JSON.stringify(SITES.map(({ info, ...x }) => ({ ...x, boats: info })))};window.__seatsData=${JSON.stringify(old)};window.__checked=${JSON.stringify([...checked])};window.__ahead=${ahead};window.__blocked=${JSON.stringify(loadSettings().blocked || null)};window.__webUp=${Keychain.contains(TOKEN_KEY)};window.__startYm=${JSON.stringify(((args.queryParameters || {}).ym || "").slice(0, 7))};window.__mode=${JSON.stringify(settings.mode === "normal" ? "normal" : "fast")};window.__wboats=${JSON.stringify(loadSettings().widgetBoats || null)};window.__watch=${JSON.stringify(loadSettings().watch || null)};window.__boatsAll=${JSON.stringify(KEEP)};window.__mine=${JSON.stringify(loadSettings().mine || [])};window.__mineCal=${JSON.stringify(calKeys)};window.__mineOpt=${JSON.stringify(settings.mineCal || {})};window.__book=${JSON.stringify(loadSettings().book || null)};window.__bookLogins=${JSON.stringify(bookLogins())};window.__bgNote=${!!loadSettings().bgNote};</script>`;
   let busy = false;
   const queue = [];
   const js = (code) => wv.evaluateJavaScript(code).catch(() => null);
@@ -1531,6 +1534,19 @@ async function main(wv, say, wvClosed) {
       n.setTriggerDate(new Date(Date.now() + 4000));
       fishNote(n).schedule();
       js(`__setChecking(false, "4초 뒤 시험 알림이 와요. 홈 화면으로 나가서 들어 보세요. (무음 모드면 소리가 안 나요 — 저장해야 실제 알림에 적용돼요)")`);
+      return false;
+    }
+    if (u.startsWith("fishing://bgnote?on=")) { // 시험용: 자동 실행 결과 알림 켜기·끄기
+      saveSettings({ ...loadSettings(), bgNote: u.endsWith("=1") });
+      return false;
+    }
+    if (u === "fishing://bgtest") { // 자동 실행(앱을 열지 않고 확인)과 똑같이 지금 한 번 돌려 보고 결과를 알림으로
+      (async () => {
+        let out = "";
+        try { out = await backgroundCheck(); } catch (e) { out = "오류: " + e.message; }
+        try { const n = new Notification(); n.title = "자동 확인 시험 결과"; n.body = out + "\n(새 자리가 있으면 이와 따로 알림이 와요)"; await fishNote(n).schedule(); } catch (e) {}
+        js(`__bgTestDone(${JSON.stringify(out)})`);
+      })();
       return false;
     }
     if (u.startsWith("fishing://testnote")) { // 미리보기: 실제 아이폰 알림 모양 보기

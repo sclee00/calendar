@@ -381,6 +381,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       </div>
       <button class="btn" id="wSave" type="button"><span>알림 설정 저장</span></button>
       <button class="btn ghost" id="wTest" type="button"><span>알림·깜빡임 미리보기</span></button>
+      <div id="bgBox" hidden style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+        <b>자동 실행 시험</b> <small class="muted">단축어 자동화(앱을 열지 않고 확인)가 제대로 되는지 확인해요</small><br>
+        <button class="btn ghost" id="bgTest" type="button"><span>지금 자동 확인 한 번 해 보기</span></button>
+        <label style="display:block;margin-top:6px"><input type="checkbox" id="bgNote"> 자동 실행할 때마다 결과 알림 받기 <small class="muted">(새 자리가 없어도 '자동 확인 완료' 알림이 와요. 시험이 끝나면 꺼 두세요)</small></label>
+        <small class="muted" id="bgMsg"></small>
+      </div>
       <small>앱을 닫아 둔 동안에도 확인하려면 단축어 앱의 '자동화'에 이 스크립트를 정해 둔 시각마다 실행하도록 넣어 두세요(그때는 이 간격 대신 자동화 시각에 확인). 홈 화면에 Scriptable 위젯을 두면 iOS가 위젯을 새로 고칠 때도 확인해요.</small>
     </div>
     </div></details>
@@ -1160,6 +1166,13 @@ function drawTone(){const box=document.getElementById("toneBox");if(!box)return;
   cb.onchange=()=>{SHOW_WX=cb.checked;syncTouch("showWx");try{localStorage.setItem("showWx",SHOW_WX?"1":"0")}catch(e){}sum();SHOW_WX?loadWx():render()};
   loadWx();
 })();
+// 자동 실행 시험 (아이폰 앱): 자동화와 같은 확인을 지금 돌려 보기 · 자동 실행 결과 알림
+if(window.__inScriptable&&!window.__isPC){
+  const $=id=>document.getElementById(id);$("bgBox").hidden=false;$("bgNote").checked=!!window.__bgNote;
+  $("bgNote").onchange=()=>{location.href="fishing://bgnote?on="+($("bgNote").checked?1:0);$("bgMsg").textContent=$("bgNote").checked?"켰어요. 이제 자동화가 돌 때마다 결과 알림이 와요.":"껐어요. 새 자리가 있을 때만 알려요."};
+  $("bgTest").onclick=()=>{$("bgTest").disabled=true;$("bgMsg").textContent="확인 중… (자동화가 하는 것과 똑같이 사이트를 읽어요. 수십 초 걸릴 수 있어요)";location.href="fishing://bgtest"};
+  window.__bgTestDone=out=>{$("bgTest").disabled=false;$("bgMsg").textContent="결과: "+out+" — 같은 내용의 알림도 보냈어요.";};
+}
 // 빈자리 알림 설정
 if(IN_APP){
   const W=Object.assign({on:false,interval:60},window.__watch||{});
