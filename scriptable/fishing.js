@@ -768,6 +768,9 @@ function countsText(c) {
   const name = { reopen: "취소로 다시 열린 자리", open: "새로 열린 예약", any: "빈자리 있음" };
   return c.map((x) => `${name[x.type]}: 새로 ${x.fresh}곳` + (x.now === null ? "" : ` · 조건 안에 ${x.now}곳`)).join(" / ");
 }
+// 아이폰 알림 아이콘은 Scriptable 앱 아이콘으로 고정이라, 제목 앞에 물고기를 붙여 낚시배 알림인 걸 알아보게 한다
+function fishNote(n) { if (n.title && !/^🐟/.test(n.title)) n.title = "🐟 " + n.title; return n; }
+
 function watchMessage(fresh) {
   const WDN = ["일", "월", "화", "수", "목", "금", "토"];
   const fmt = (h) => `${h.m}/${h.d}(${WDN[new Date(Date.UTC(h.y, h.m - 1, h.d)).getUTCDay()]}) ${h.name} ${h.s}석`;
@@ -806,7 +809,7 @@ async function watch() {
     n.title = msg.title; n.body = msg.body;
     n.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
     n.sound = alertSound();
-    await n.schedule();
+    await fishNote(n).schedule();
   }
   const now = new Date(Date.now() + 9 * 3600e3);
   line(`${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())} 확인`, 11, "#18232c");
@@ -878,7 +881,7 @@ async function notifyMine(cancelled, settings) {
     const n = new Notification();
     n.title = "내 예약 출조 취소"; n.body = mineText(k) + " — 사이트에서 확인하세요"; n.sound = alertSound();
     n.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
-    await n.schedule();
+    await fishNote(n).schedule();
   }
   // 출조 전날 알림 (하루 한 번)
   const t = new Date(Date.now() + 9 * 3600e3), tm = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1));
@@ -889,7 +892,7 @@ async function notifyMine(cancelled, settings) {
     const n = new Notification();
     n.title = "내일 출조"; n.body = mineText(k) + " · 준비물·날씨 확인하세요"; n.sound = alertSound();
     n.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
-    await n.schedule();
+    await fishNote(n).schedule();
     done[k] = 1;
   }
   if (due.length) saveSettings({ ...loadSettings(), mineReminded: done });
@@ -925,7 +928,7 @@ async function backgroundCheck() {
       n.body = items.slice(0, 6).join("\n") + (items.length > 6 ? `\n외 ${items.length - 6}곳` : "");
       n.sound = alertSound();
       n.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
-      await n.schedule();
+      await fishNote(n).schedule();
     }
     out += ` · 새로 생긴 자리 ${items.length}곳`;
   }
@@ -1291,7 +1294,7 @@ async function main(wv, say, wvClosed) {
         n.body = newItems.slice(0, 6).join("\n") + (newItems.length > 6 ? `\n외 ${newItems.length - 6}곳` : "");
         n.sound = alertSound();
         n.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
-        n.schedule();
+        fishNote(n).schedule();
       } catch (e) {}
     }
     if ((data.opened || []).length) msg = `새로 열린 예약 ${data.opened.length}곳: ${data.opened.slice(0, 6).join(", ")}${data.opened.length > 6 ? " 외" : ""}` + (msg ? " · " + msg : "");
@@ -1327,7 +1330,7 @@ async function main(wv, say, wvClosed) {
         const n = new Notification();
         n.title = msg.title; n.body = msg.body; n.sound = alertSound();
         n.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
-        await n.schedule();
+        await fishNote(n).schedule();
       }
       old = applyWatchRows(old, rows, errors.length ? [] : monthKeys).data;
       fm.writeString(CACHE, JSON.stringify(old));
@@ -1352,13 +1355,13 @@ async function main(wv, say, wvClosed) {
         const x = new Notification();
         x.title = `${n.site} 새 공지`; x.body = n.title; x.sound = alertSound();
         x.openURL = n.url; // 누르면 그 공지가 열림
-        await x.schedule();
+        await fishNote(x).schedule();
       }
       if (res.fresh.length > 5) {
         const x = new Notification();
         x.title = `새 공지 ${res.fresh.length}건`; x.body = res.fresh.slice(5).map((n) => `${n.site} · ${n.title}`).join("\n");
         x.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
-        await x.schedule();
+        await fishNote(x).schedule();
       }
     } catch (e) { console.error(e); }
   }
@@ -1526,7 +1529,7 @@ async function main(wv, say, wvClosed) {
       const n = new Notification();
       n.title = "알림 소리 시험"; n.body = k === "off" ? "소리 없이 이렇게 와요" : "이 소리로 알려요"; n.sound = k === "off" ? null : SOUNDS.includes(k) ? k : "default";
       n.setTriggerDate(new Date(Date.now() + 4000));
-      n.schedule();
+      fishNote(n).schedule();
       js(`__setChecking(false, "4초 뒤 시험 알림이 와요. 홈 화면으로 나가서 들어 보세요. (무음 모드면 소리가 안 나요 — 저장해야 실제 알림에 적용돼요)")`);
       return false;
     }
@@ -1544,7 +1547,7 @@ async function main(wv, say, wvClosed) {
         n.title = "[미리보기] " + t; n.body = b.join("\n"); n.sound = alertSound();
         n.openURL = "scriptable:///run/" + encodeURIComponent(Script.name());
         n.setTriggerDate(new Date(Date.now() + 5000 + i * 2500));
-        n.schedule();
+        fishNote(n).schedule();
       });
       js(`__setChecking(false, ${JSON.stringify("5초 뒤 아이폰 알림 예시 3개가 옵니다. 홈 화면이나 잠금 화면으로 나가서 확인해 보세요. (안 오면 설정 → 알림 → Scriptable에서 알림 허용)")})`);
       return false;
