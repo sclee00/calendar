@@ -617,14 +617,17 @@ function makeOcr(evalJs) {
 function watchDays(cfg) {
   const kst = new Date(Date.now() + 9 * 3600e3);
   const today = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()));
-  const from = cfg.from ? new Date(cfg.from + "T00:00:00Z") : today;
-  const to = cfg.to ? new Date(cfg.to + "T00:00:00Z") : new Date(Math.max(from, today) + 30 * 864e5); // 끝 날짜를 비우면 시작일부터 30일
-  const dows = Array.isArray(cfg.dows) && cfg.dows.length ? cfg.dows : [0, 1, 2, 3, 4, 5, 6];
-  const out = [];
-  for (let d = new Date(Math.max(from, today)); d <= to && out.length < 93; d = new Date(d.getTime() + 864e5)) {
-    if (dows.includes(d.getUTCDay()) && !isBlocked(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())) out.push([d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]);
+  const out = [], seen = new Set();
+  const add = (d) => { const k = d.toISOString().slice(0, 10); if (d < today || seen.has(k) || isBlocked(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())) return; seen.add(k); out.push([d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]); };
+  if (!cfg.noPeriod) { // 기간 (끄면 직접 고른 날만)
+    const from = cfg.from ? new Date(cfg.from + "T00:00:00Z") : today;
+    const to = cfg.to ? new Date(cfg.to + "T00:00:00Z") : new Date(Math.max(from, today) + 30 * 864e5); // 끝 날짜를 비우면 시작일부터 30일
+    const dows = Array.isArray(cfg.dows) && cfg.dows.length ? cfg.dows : [0, 1, 2, 3, 4, 5, 6];
+    for (let d = new Date(Math.max(from, today)); d <= to && out.length < 93; d = new Date(d.getTime() + 864e5)) if (dows.includes(d.getUTCDay())) add(d);
   }
-  return out;
+  // 직접 고른 날 (요일과 상관없이 넣음)
+  (Array.isArray(cfg.days) ? cfg.days : []).filter((k) => /^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(0, 60).forEach((k) => add(new Date(k + "T00:00:00Z")));
+  return out.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]));
 }
 
 // ── 빈자리 알림 규칙: 종류(빈자리·취소로 다시 열림·새로 열림)마다 조건을 따로 ──
@@ -646,7 +649,7 @@ function ruleOf(r) {
     boats: Array.isArray(r.boats) && r.boats.length ? r.boats : KEEP,
     sps: Array.isArray(r.sp) && r.sp.length ? r.sp : ["j", "f", "u"],
     min: Math.max(1, +r.min || 1),
-    sig: JSON.stringify([r.from || "", r.to || "", r.dows || [], r.boats || [], r.sp || [], +r.min || 1]),
+    sig: JSON.stringify([r.from || "", r.to || "", r.dows || [], r.boats || [], r.sp || [], +r.min || 1, r.noPeriod ? 1 : 0, r.days || []]),
   };
 }
 // 켜 둔 규칙들에 필요한 페이지만 받아서 배·날짜별 상태를 모은다
