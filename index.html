@@ -48,6 +48,11 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height
 .t.mine::after{content:"★";position:absolute;top:-7px;right:-6px;font-size:11px;line-height:1;color:#f5b301;text-shadow:0 0 2px #fff,0 0 2px #fff}
 .mybtn{font:inherit;font-size:12px;font-weight:700;border:1.5px solid #f5b301;border-radius:999px;padding:3px 9px;background:transparent;color:#a67800;cursor:pointer;white-space:nowrap}
 .mybtn.on{background:#f5b301;color:#fff}
+.mcal{flex-basis:100%;max-width:340px}.mch{display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px}.mch button{font:inherit;font-size:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;width:34px;height:30px}.mch button:disabled{opacity:.3}
+.mcg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.mcg i{font-style:normal;font-size:11px;color:var(--muted)}.mcg i.sun{color:#e0473a}.mcg i.sat{color:#2f6fde}
+.mcg button{font:inherit;font-size:14px;height:34px;border:1px solid transparent;border-radius:8px;background:var(--bg);color:var(--ink);padding:0}.mcg button.sun{color:#e0473a}.mcg button.sat{color:#2f6fde}
+.mcg button.blk{text-decoration:line-through;opacity:.55}.mcg button.on{background:#13a06e;color:#fff;font-weight:700}.mcg button:disabled{opacity:.25}
+.wmsg{display:block;margin:6px 0;color:#13a06e;font-weight:600}
 .bkbtn{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:999px;padding:4px 10px;background:#13a06e;color:#fff;cursor:pointer;white-space:nowrap}
 .row,.cal .t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .msheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
@@ -380,6 +385,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
         <div id="wRules" class="wrules"></div>
       </div>
       <button class="btn" id="wSave" type="button"><span>알림 설정 저장</span></button>
+      <small id="wMsg" class="wmsg" role="status"></small>
       <button class="btn ghost" id="wTest" type="button"><span>알림·깜빡임 미리보기</span></button>
       <div id="bgBox" hidden style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
         <b>자동 실행 시험</b> <small class="muted">단축어 자동화(앱을 열지 않고 확인)가 제대로 되는지 확인해요</small><br>
@@ -1178,7 +1184,8 @@ if(window.__inScriptable&&!window.__isPC){
   $("bgTest").onclick=()=>{$("bgTest").disabled=true;$("bgMsg").textContent="확인 중… (자동화가 하는 것과 똑같이 사이트를 읽어요. 수십 초 걸릴 수 있어요)";location.href="fishing://bgtest"};
   window.__bgTestDone=out=>{$("bgTest").disabled=false;$("bgMsg").textContent="결과: "+out+" — 같은 내용의 알림도 보냈어요.";};
 }
-// 빈자리 알림 설정
+// 빈자리 알림 설정 (안내는 저장 버튼 바로 아래에: 설정 화면 맨 위 알림 줄은 여기서 안 보임)
+const wmsg=t=>{const e=document.getElementById("wMsg");if(e){e.textContent=t;clearTimeout(wmsg.t);wmsg.t=setTimeout(()=>{e.textContent=""},8000)}};
 if(IN_APP){
   const W=Object.assign({on:false,interval:60},window.__watch||{});
   const $=id=>document.getElementById(id);
@@ -1208,8 +1215,9 @@ if(IN_APP){
       <div data-f="perbox"><label>날짜 <input type="date" data-f="from"> ~ <input type="date" data-f="to"></label><small>시작을 비우면 오늘부터, 끝을 비우면 시작일부터 30일</small>
       <div class="wrow"><span>요일</span><div class="chips" data-f="dows"></div></div></div>
       <div class="wrow"><span>직접 고른 날</span><div class="chips" data-f="days"></div></div>
-      <label><input type="date" data-f="dayin"> <button type="button" class="mini" data-f="dayadd">날짜 넣기</button> <button type="button" class="mini" data-f="daypick">골라 보기 날짜 가져오기</button></label>
-      <small>기간과 따로, 고른 날도 확인해요(요일과 상관없이). 고른 날을 누르면 빠져요. 기간을 끄면 고른 날만 확인해요.</small>
+      <div class="mcal" data-f="mcal"></div>
+      <span><button type="button" class="mini" data-f="daypick">골라 보기 날짜 가져오기</button> <button type="button" class="mini" data-f="dayclr">고른 날 모두 빼기</button></span>
+      <small>달력에서 날짜를 누를 때마다 넣고 빼요(여러 날 한꺼번에). 기간과 따로, 고른 날도 확인해요(요일과 상관없이). 기간을 끄면 고른 날만 확인해요. 다 고르면 아래 <b>알림 설정 저장</b>을 눌러 주세요.</small>
       <label>남은 자리 <select data-f="min"></select> 이상</label>
       <div class="wrow"><span>어종</span><div class="chips" data-f="sp"></div></div>
       <div class="wrow"><span>배 <button type="button" class="mini" data-f="all">모두</button><button type="button" class="mini" data-f="none">하나만</button></span><div class="chips" data-f="boats"></div></div></div>`;
@@ -1228,11 +1236,20 @@ if(IN_APP){
     q("none").onclick=()=>{F.boats.clear();F.boats.add(allBoats[0]);drawBoats()};
     // 직접 고른 날: 날짜를 넣거나 골라 보기 날짜를 가져오고, 누르면 뺌
     const DAYS=new Set((Array.isArray(R.days)?R.days:[]).filter(x=>x>=TODAY));
+    // 여러 날 고르기 달력: 누를 때마다 넣고 빼기
+    let calM=(()=>{const f=[...DAYS].sort()[0]||TODAY;return f.slice(0,7)})();
+    const drawCal=()=>{const el=q("mcal"),[Y,M]=calM.split("-").map(Number),first=new Date(Y,M-1,1).getDay(),last=new Date(Y,M,0).getDate();
+      let h=`<div class="mch"><button type="button" data-mv="-1" ${calM<=TODAY.slice(0,7)?"disabled":""}>‹</button><b>${Y}년 ${M}월</b><button type="button" data-mv="1">›</button></div><div class="mcg">`+WD.map((w,i)=>`<i class="${i===0?"sun":i===6?"sat":""}">${w}</i>`).join("");
+      for(let i=0;i<first;i++)h+="<span></span>";
+      for(let d=1;d<=last;d++){const k=`${calM}-${pad(d)}`,dw=(first+d-1)%7,past=k<TODAY;
+        h+=`<button type="button" data-k="${k}" class="${DAYS.has(k)?"on":""}${dw===0?" sun":dw===6?" sat":""}${isBlk(k)?" blk":""}" ${past?"disabled":""} aria-pressed="${DAYS.has(k)}">${d}</button>`}
+      el.innerHTML=h+"</div>";
+      el.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{const t=new Date(Y,M-1+ +b.dataset.mv,1);calM=`${t.getFullYear()}-${pad(t.getMonth()+1)}`;drawCal()});
+      el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(DAYS.has(k))DAYS.delete(k);else{if(DAYS.size>=60){wmsg("직접 고른 날은 60일까지예요");return}DAYS.add(k)}drawDays()})};
     const drawDays=()=>{const el=q("days");el.innerHTML=DAYS.size?"":`<small class="muted">없음</small>`;[...DAYS].sort().forEach(x=>{const b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed","true");
-      b.textContent=mdw(x)+(isBlk(x)?" (출조불가)":"")+" ✕";b.title="누르면 빼요";b.onclick=()=>{DAYS.delete(x);drawDays()};el.append(b)})};drawDays();
-    q("dayin").min=TODAY;q("dayadd").onclick=()=>{const v=q("dayin").value;if(!v||v<TODAY){notice("오늘 이후 날짜를 골라 주세요");return}if(DAYS.size>=60){notice("직접 고른 날은 60일까지예요");return}DAYS.add(v);q("dayin").value="";drawDays()};
-    q("dayin").onchange=()=>q("dayadd").click();
-    q("daypick").onclick=()=>{const ks=[...PICK.days].filter(x=>x>=TODAY);if(!ks.length){notice("골라 보기에 직접 넣은 날짜가 없어요");return}ks.forEach(x=>DAYS.add(x));drawDays();notice(`골라 보기 날짜 ${ks.length}일을 넣었어요`)};
+      b.textContent=mdw(x)+(isBlk(x)?" (출조불가)":"")+" ✕";b.title="누르면 빼요";b.onclick=()=>{DAYS.delete(x);drawDays()};el.append(b)});drawCal()};drawDays();
+    q("daypick").onclick=()=>{const ks=[...PICK.days].filter(x=>x>=TODAY);if(!ks.length){wmsg("골라 보기에 직접 넣은 날짜가 없어요");return}ks.forEach(x=>DAYS.add(x));drawDays();wmsg(`골라 보기 날짜 ${ks.length}일을 넣었어요 — 알림 설정 저장을 눌러 주세요`)};
+    q("dayclr").onclick=()=>{DAYS.clear();drawDays()};
     q("per").checked=!R.noPeriod;const pb=q("perbox");pb.hidden=!q("per").checked;q("per").onchange=()=>{pb.hidden=!q("per").checked};
     forms[k]=()=>({on:q("on").checked,from:q("from").value,to:q("to").value,dows:[...F.dows],min:+q("min").value,sp:[...F.sp],boats:F.boats.size===allBoats.length?[]:[...F.boats],days:[...DAYS].sort(),noPeriod:!q("per").checked});
     $("wRules").append(box);
@@ -1249,10 +1266,12 @@ if(IN_APP){
   $("wSave").onclick=()=>{
     const rules={};KINDS.forEach(([k])=>{rules[k]=forms[k]()});
     const empty=KINDS.find(([k])=>rules[k].on&&rules[k].noPeriod&&!rules[k].days.length);
-    if(empty){notice(`'${empty[1]}'은 기간을 껐는데 고른 날이 없어요. 날짜를 넣거나 기간을 켜 주세요.`);return}
+    if(empty){wmsg(`'${empty[1]}'은 기간을 껐는데 고른 날이 없어요. 날짜를 고르거나 기간을 켜 주세요.`);return}
     const ivOf=()=>{if($("wInt").value!=="custom")return +$("wInt").value;const n=Math.round(+$("wIntMin").value);return Number.isFinite(n)&&n>0?Math.min(10080,Math.max(10,n)):60};
     const cfg={on:$("wOn").checked,interval:ivOf(),sound:$("wSound").value,rules};$("wIntMin").value=cfg.interval;
     window.__watch=cfg;syncTouch("watch");render();location.href="fishing://watch?cfg="+encodeURIComponent(JSON.stringify(cfg));
+    const nd=KINDS.filter(([k])=>rules[k].on).map(([k,t])=>`${t}${rules[k].days.length?` · 고른 날 ${rules[k].days.length}일`:""}${rules[k].noPeriod?"":" · 기간"}`);
+    wmsg(cfg.on?`저장했어요. ${nd.length?nd.join(" / "):"켜 둔 알림 종류가 없어요"}`:"저장했어요 (빈자리 알림 꺼짐)");
   };
 }
 if(!IN_APP){
