@@ -517,7 +517,8 @@ const MINE_CAL=new Set(window.__mineCal||[]);
 // 같은 출조(같은 날 · 배 이름 바탕이 같음, 예: 루키나 2호 ↔ 루키나호)는 앱에 표시한 쪽 하나만
 const tripBase=n=>String(n||"").replace(/\s+/g,"").replace(/\d+/g,"").replace(/호$/,"");
 const sameTrip=(a,b)=>{const[ma,na,da]=a.split("|"),[mb,nb,db]=b.split("|");return ma===mb&&+da===+db&&tripBase(na)===tripBase(nb)};
-const isMine=(mk,name,d)=>{const k=`${mk}|${name}|${d}`;return MINE.has(k)||(MINE_CAL.has(k)&&![...MINE].some(m=>sameTrip(m,k)))};
+// 캘린더 아이콘 강조: 앱에 표시한 배든 캘린더(구글 등) 일정의 배든 모두 (목록에서만 같은 출조를 하나로 합침)
+const isMine=(mk,name,d)=>{const k=`${mk}|${name}|${d}`;return MINE.has(k)||MINE_CAL.has(k)};
 const calOnly=()=>[...MINE_CAL].filter(c=>!MINE.has(c)&&![...MINE].some(m=>sameTrip(m,c)));
 
 function saveMine(changed,on){syncTouch("mine");try{localStorage.setItem("mine",JSON.stringify([...MINE]))}catch(e){}
