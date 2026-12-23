@@ -1182,6 +1182,7 @@ async function run() {
     // 단축어 자동화(앱을 열지 않고 실행): 캘린더 결과를 새로 받아 두고, 알림 조건도 확인
     let out = "";
     try { out = await backgroundCheck(); } catch (e) { out = "오류: " + e.message; }
+    try { saveSettings({ ...loadSettings(), lastBg: { at: new Date().toISOString(), ok: !/^오류/.test(out), out: String(out).slice(0, 200) } }); } catch (e) {} // 앱 맨 위 '자동 확인' 줄에 보임
     if (loadSettings().bgNote) { // 시험용: 자동 실행할 때마다 결과를 알림으로
       try { const n = new Notification(); n.title = "자동 확인 완료 " + new Date().toTimeString().slice(0, 5); n.body = out; await fishNote(n).schedule(); } catch (e) {}
     }
@@ -1269,7 +1270,7 @@ async function main(wv, say, wvClosed) {
   // 아이폰 캘린더에서 읽은 내 예약 (기본 켜짐): 화면은 지난번 결과로 먼저 그리고, 다 읽으면 바꿔 넣는다
   const calOn = !settings.mineCal || settings.mineCal.read !== false;
   const calKeys = calOn ? (settings.mineCalKeys || []) : [];
-  const injectNow = () => `<script>window.__inScriptable=true;window.__sites=${JSON.stringify(SITES.map(({ info, ...x }) => ({ ...x, boats: info })))};window.__seatsData=${JSON.stringify(old)};window.__checked=${JSON.stringify([...checked])};window.__ahead=${ahead};window.__blocked=${JSON.stringify(loadSettings().blocked || null)};window.__webUp=${Keychain.contains(TOKEN_KEY)};window.__startYm=${JSON.stringify(((args.queryParameters || {}).ym || "").slice(0, 7))};window.__mode=${JSON.stringify(settings.mode === "normal" ? "normal" : "fast")};window.__wboats=${JSON.stringify(loadSettings().widgetBoats || null)};window.__watch=${JSON.stringify(loadSettings().watch || null)};window.__boatsAll=${JSON.stringify(KEEP)};window.__mine=${JSON.stringify(loadSettings().mine || [])};window.__mineCal=${JSON.stringify(calKeys)};window.__mineOpt=${JSON.stringify(settings.mineCal || {})};window.__book=${JSON.stringify(loadSettings().book || null)};window.__bookLogins=${JSON.stringify(bookLogins())};window.__bgNote=${!!loadSettings().bgNote};</script>`;
+  const injectNow = () => `<script>window.__inScriptable=true;window.__sites=${JSON.stringify(SITES.map(({ info, ...x }) => ({ ...x, boats: info })))};window.__seatsData=${JSON.stringify(old)};window.__checked=${JSON.stringify([...checked])};window.__ahead=${ahead};window.__blocked=${JSON.stringify(loadSettings().blocked || null)};window.__webUp=${Keychain.contains(TOKEN_KEY)};window.__startYm=${JSON.stringify(((args.queryParameters || {}).ym || "").slice(0, 7))};window.__mode=${JSON.stringify(settings.mode === "normal" ? "normal" : "fast")};window.__wboats=${JSON.stringify(loadSettings().widgetBoats || null)};window.__watch=${JSON.stringify(loadSettings().watch || null)};window.__boatsAll=${JSON.stringify(KEEP)};window.__mine=${JSON.stringify(loadSettings().mine || [])};window.__mineCal=${JSON.stringify(calKeys)};window.__mineOpt=${JSON.stringify(settings.mineCal || {})};window.__book=${JSON.stringify(loadSettings().book || null)};window.__bookLogins=${JSON.stringify(bookLogins())};window.__bgNote=${!!loadSettings().bgNote};window.__lastBg=${JSON.stringify(loadSettings().lastBg || null)};</script>`;
   let busy = false;
   const queue = [];
   const js = (code) => wv.evaluateJavaScript(code).catch(() => null);

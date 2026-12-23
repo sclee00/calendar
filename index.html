@@ -52,6 +52,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height
 .mcg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.mcg i{font-style:normal;font-size:11px;color:var(--muted)}.mcg i.sun{color:#e0473a}.mcg i.sat{color:#2f6fde}
 .mcg button{font:inherit;font-size:14px;height:34px;border:1px solid transparent;border-radius:8px;background:var(--bg);color:var(--ink);padding:0}.mcg button.sun{color:#e0473a}.mcg button.sat{color:#2f6fde}
 .mcg button.blk{text-decoration:line-through;opacity:.55}.mcg button.on{background:#13a06e;color:#fff;font-weight:700}.mcg button:disabled{opacity:.25}
+.sethd{flex:1 1 100%;font-size:12px;font-weight:700;color:var(--muted);margin:2px 4px 0}.setp .advset{margin-top:8px;border-top:2px solid var(--line);padding-top:4px}.advset>summary{font-weight:700}.advset>.fold{margin-left:10px;width:calc(100% - 10px)}
+.wmode label{display:block;margin:5px 0;line-height:1.35}.wmode small{display:block;margin-left:22px}
 .wmsg{display:block;margin:6px 0;color:#13a06e;font-weight:600}
 .bkbtn{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:999px;padding:4px 10px;background:#13a06e;color:#fff;cursor:pointer;white-space:nowrap}
 .row,.cal .t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -303,12 +305,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   </div>
   <p class="notice" id="notice" hidden></p>
   <div class="setp" id="setPanel" hidden>
-    <details class="fold" id="fold-view"><summary>화면 표시 <small class="fs" id="sumView"></small></summary><div class="fbody">
-      <label><input type="checkbox" id="showWx"> 날짜 아래 날씨·기온·바람(인천) 표시</label>
-      <span style="flex-basis:100%;margin-top:6px"><b>칸 음영</b> <small>색을 고르고 막대로 진하기를 바꿔요</small></span>
-      <div id="toneBox" style="flex-basis:100%;display:grid;grid-template-columns:auto auto minmax(120px,240px) auto;justify-content:start;gap:6px 10px;align-items:center"></div>
-      <span style="flex-basis:100%"><button id="toneReset" type="button">음영 기본값으로</button></span>
-      <small style="flex-basis:100%">앞으로 16일까지만 나와요(기상 예보 범위). 바람은 그날 최대 풍속: <b style="color:#13a06e">약</b> 4m/s 미만 · <b style="color:#c9a000">보통</b> 4~7 · <b style="color:#e8780c">강</b> 7~10 · <b style="color:#e0473a">매우 강</b> 10 이상</small>
+    <div class="sethd">자주 쓰는 설정</div>
+    <details class="fold" id="fold-watch"><summary>빈자리 알림 <small class="fs" id="sumWatch"></small></summary><div class="fbody">
+    <div class="wbox" id="wBox">
+      <label class="wsw"><input type="checkbox" id="wOn"> <b>빈자리 알림</b> <span class="muted">내가 확인하지 않아도 정해 둔 간격으로 확인하고 알려줘요</span></label>
+      <div class="wform" id="wForm">
+        <label>확인 간격 <select id="wInt"><option value="30">30분</option><option value="60">1시간</option><option value="120">2시간</option><option value="180">3시간</option><option value="360">6시간</option><option value="720">12시간</option><option value="1440">24시간</option><option value="2880">48시간</option><option value="custom">직접 입력…</option></select></label>
+        <label>알림 소리 <select id="wSound"><option value="default">기본 알림음</option><option value="piano_success">피아노 멜로디</option><option value="event">차임 멜로디</option><option value="complete">완료 멜로디</option><option value="accept">딩동</option><option value="alert">경보음(길게)</option><option value="off">소리 없음</option></select> <button type="button" class="mini" id="wSoundTest">들어 보기</button></label>
+        <label id="wIntCustom" hidden><input id="wIntMin" type="number" min="10" max="10080" step="5" inputmode="numeric" style="width:6em;font:inherit;padding:3px 6px"> 분마다 <small class="muted">(10분~7일)</small></label>
+        <div id="wRules" class="wrules"></div>
+      </div>
+      <button class="btn" id="wSave" type="button"><span>알림 설정 저장</span></button>
+      <small id="wMsg" class="wmsg" role="status"></small>
+      <button class="btn ghost" id="wTest" type="button"><span>알림·깜빡임 미리보기</span></button>
+      <small>앱을 닫아 둔 동안에도 확인하려면 단축어 앱의 '자동화'에 이 스크립트를 정해 둔 시각마다 실행하도록 넣어 두세요(그때는 이 간격 대신 자동화 시각에 확인). 홈 화면에 Scriptable 위젯을 두면 iOS가 위젯을 새로 고칠 때도 확인해요.</small>
+    </div>
     </div></details>
     <details class="fold" id="fold-blk"><summary>출조불가 날 <small class="fs" id="sumBlk"></small></summary><div class="fbody">
       <span style="flex-basis:100%">매주 출조불가인 요일</span>
@@ -328,6 +339,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <label>기간 <select id="pickWeeks"><option value="4">4주</option><option value="8">8주</option><option value="12">12주</option><option value="16">16주</option></select></label>
       <small style="flex-basis:100%">달력 위 '골라 보기'를 누르면 오늘부터 정한 기간 안에서 고른 요일과 날짜만 모아 보여 줘요(출조불가 날은 빠짐). 날짜 칸을 꾹 눌러(PC: 오른쪽 클릭) 넣고 뺄 수도 있어요.</small>
     </div></details>
+    <details class="fold" id="fold-mine"><summary>내 예약 <small class="fs" id="sumMine"></small></summary><div class="fbody">
+      <small style="flex-basis:100%">캘린더나 아래 배 목록에서 배를 꾹 누르면(PC는 오른쪽 클릭) 내 예약으로 표시·해제돼요. 내 예약 배가 출조 취소되면 알림, 출조 전날에도 알림을 보내요.</small>
+      <label id="mineCalAddL" hidden><input type="checkbox" id="mineCalAdd"> 내 예약을 아이폰 캘린더에 일정으로 추가</label>
+      <label id="mineCalReadL" hidden><input type="checkbox" id="mineCalRead"> 아이폰 캘린더에서 배 이름이 들어간 일정을 내 예약으로 표시</label>
+    </div></details>
+    <details class="fold advset" id="advSet"><summary>고급 설정 <small class="fs">확인 기간·원클릭 예약·화면·위젯·선사·동기화 — 한 번 정하면 잘 안 바꾸는 것</small></summary>
     <details class="fold" id="fold-ahead"><summary>확인 기간·방식 <small class="fs" id="sumAhead"></small></summary><div class="fbody">
     <span>처음 열 때 확인할 기간</span>
     <select id="aheadSel" aria-label="확인 기간"></select>
@@ -336,11 +353,36 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <select id="modeSel" aria-label="확인 방식"><option value="fast">빠른 모드 — 그림 속 어종은 읽지 않음</option><option value="normal">보통 모드 — 그림 속 어종도 읽음(OCR)</option></select>
     <small>빠른 모드는 그림(포스터)으로만 올라온 어종을 새로 읽지 않아 확인이 빨라요. 전에 읽어 둔 그림은 그대로 어종이 나와요. 보통 모드는 새 그림이 있으면 글자를 읽느라 그만큼 오래 걸려요.</small>
     </div></details>
-    <details class="fold" id="fold-web" hidden><summary>GitHub 연결 (웹 올리기·아이폰↔PC 동기화) <small class="fs" id="sumWeb"></small></summary><div class="fbody">
-      <span id="webState" style="flex-basis:100%"></span>
-      <span style="flex-basis:100%"><b>동기화</b> · <small id="syncState">확인 중…</small> <button id="syncUndo" style="display:none"></button></span>
-      <div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sbtn" id="webSet">토큰 넣기</button><button type="button" class="mini" id="webOff">끄기(토큰 지우기)</button></div>
-      <small style="flex-basis:100%">토큰을 넣어 두면 ① 확인할 때마다 그 결과를 sclee00.github.io/calendar 에도 올리고(칸피싱·제일바다낚시까지 최신), ② 출조불가·골라 보기·내 예약·빈자리 알림·선사·배 필터 같은 설정을 아이폰과 PC가 서로 맞춰요. 아이폰과 PC에 <b>같은 토큰</b>을 넣으세요. 설정 내용은 그 토큰으로 암호화해서 저장해요. 'calendar' 저장소의 Contents 읽기·쓰기 권한만 있는 GitHub 토큰이면 돼요.</small>
+    <details class="fold" id="fold-book" hidden><summary>원클릭 예약 <small class="fs" id="sumBook"></small></summary><div class="fbody">
+      <small style="flex-basis:100%">채워 두면 날짜를 눌렀을 때 남은 자리가 있는 배 옆에 <b>예약</b> 버튼이 생겨요. 누르면 앱 안에서 선사 예약 화면이 열리고 아래 정보·인원·필수 동의가 채워져요. <b>마지막 [예약하기]는 직접</b> 눌러요. 이 정보는 이 아이폰에만 저장돼요.</small>
+      <label>예약자명 <input id="bkName" autocomplete="name" style="width:7em"></label>
+      <label>입금자명 <input id="bkDep" placeholder="다를 때만" style="width:7em"></label>
+      <label>휴대전화 <input id="bkTel" type="tel" inputmode="tel" placeholder="010-0000-0000" style="width:9.5em"></label>
+      <label>인원 <select id="bkN"></select></label>
+      <label style="flex-basis:100%">원하는 자리 번호 <input id="bkSeats" inputmode="numeric" placeholder="예: 1, 2, 20 (선상24 배만, 앞 번호부터)" style="width:16em"></label>
+      <span style="flex-basis:100%"><button type="button" id="bkSave">저장</button> <button type="button" id="bkDel">지우기</button> <small id="bkMsg"></small></span>
+      <span style="flex-basis:100%;margin-top:6px"><b>로그인해서 예약</b> <small>선사 로그인 정보를 넣어 두면 예약 화면을 열기 전에 먼저 로그인해요(회원 예약). 비밀번호는 아이폰 키체인에만 저장되고 이 화면에도 보이지 않아요. 로그인에 실패하면 비회원 예약으로 채워요.</small></span>
+      <div id="bkLogins" style="flex-basis:100%;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 8px;align-items:center"></div>
+    </div></details>
+    <details class="fold" id="fold-view"><summary>화면 표시 <small class="fs" id="sumView"></small></summary><div class="fbody">
+      <label><input type="checkbox" id="showWx"> 날짜 아래 날씨·기온·바람(인천) 표시</label>
+      <span style="flex-basis:100%;margin-top:6px"><b>칸 음영</b> <small>색을 고르고 막대로 진하기를 바꿔요</small></span>
+      <div id="toneBox" style="flex-basis:100%;display:grid;grid-template-columns:auto auto minmax(120px,240px) auto;justify-content:start;gap:6px 10px;align-items:center"></div>
+      <span style="flex-basis:100%"><button id="toneReset" type="button">음영 기본값으로</button></span>
+      <small style="flex-basis:100%">앞으로 16일까지만 나와요(기상 예보 범위). 바람은 그날 최대 풍속: <b style="color:#13a06e">약</b> 4m/s 미만 · <b style="color:#c9a000">보통</b> 4~7 · <b style="color:#e8780c">강</b> 7~10 · <b style="color:#e0473a">매우 강</b> 10 이상</small>
+    </div></details>
+    <details class="fold" id="fold-widget" hidden><summary>홈 화면 위젯 <small class="fs" id="sumWidget"></small></summary><div class="fbody">
+      <span style="flex-basis:100%">위젯 달력에 합산할 배 <button type="button" id="wAll" class="mini">전체</button> <button type="button" id="wNone" class="mini">해제</button></span>
+      <div id="wSites" style="display:flex;flex-direction:column;gap:6px;flex-basis:100%"></div>
+      <small style="flex-basis:100%">고른 배들의 남은 자리를 날짜마다 합해서 보여 줘요(석). 위젯은 아이폰이 정한 때(대략 한 시간마다) 새로 그려져요.</small>
+    </div></details>
+    <details class="fold" id="fold-bgtest" hidden><summary>자동 확인 시험</summary><div class="fbody">
+      <div id="bgBox" hidden>
+        <b>자동 실행 시험</b> <small class="muted">단축어 자동화(앱을 열지 않고 확인)가 제대로 되는지 확인해요</small><br>
+        <button class="btn ghost" id="bgTest" type="button"><span>지금 자동 확인 한 번 해 보기</span></button>
+        <label style="display:block;margin-top:6px"><input type="checkbox" id="bgNote"> 자동 실행할 때마다 결과 알림 받기 <small class="muted">(새 자리가 없어도 '자동 확인 완료' 알림이 와요. 시험이 끝나면 꺼 두세요)</small></label>
+        <small class="muted" id="bgMsg"></small>
+      </div>
     </div></details>
     <details class="fold" id="fold-sites" hidden><summary>선사 관리 <small class="fs" id="sumSites"></small></summary><div class="fbody">
       <div id="siteList" style="flex-basis:100%;display:flex;flex-direction:column;gap:10px"></div>
@@ -355,48 +397,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       </div>
       <small style="flex-basis:100%">선상24(○○.sunsang24.com) 예약 사이트나, 칸피싱·제일바다낚시와 같은 예약 프로그램(주소에 index.php?mid=bk)을 쓰는 선사를 더할 수 있어요. 주소를 넣고 '배 찾기'를 누르면 그 사이트의 배를 찾아 보여 줘요.</small>
     </div></details>
-    <details class="fold" id="fold-widget" hidden><summary>홈 화면 위젯 <small class="fs" id="sumWidget"></small></summary><div class="fbody">
-      <span style="flex-basis:100%">위젯 달력에 합산할 배 <button type="button" id="wAll" class="mini">전체</button> <button type="button" id="wNone" class="mini">해제</button></span>
-      <div id="wSites" style="display:flex;flex-direction:column;gap:6px;flex-basis:100%"></div>
-      <small style="flex-basis:100%">고른 배들의 남은 자리를 날짜마다 합해서 보여 줘요(석). 위젯은 아이폰이 정한 때(대략 한 시간마다) 새로 그려져요.</small>
+    <details class="fold" id="fold-web" hidden><summary>GitHub 연결 (웹 올리기·아이폰↔PC 동기화) <small class="fs" id="sumWeb"></small></summary><div class="fbody">
+      <span id="webState" style="flex-basis:100%"></span>
+      <span style="flex-basis:100%"><b>동기화</b> · <small id="syncState">확인 중…</small> <button id="syncUndo" style="display:none"></button></span>
+      <div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sbtn" id="webSet">토큰 넣기</button><button type="button" class="mini" id="webOff">끄기(토큰 지우기)</button></div>
+      <small style="flex-basis:100%">토큰을 넣어 두면 ① 확인할 때마다 그 결과를 sclee00.github.io/calendar 에도 올리고(칸피싱·제일바다낚시까지 최신), ② 출조불가·골라 보기·내 예약·빈자리 알림·선사·배 필터 같은 설정을 아이폰과 PC가 서로 맞춰요. 아이폰과 PC에 <b>같은 토큰</b>을 넣으세요. 설정 내용은 그 토큰으로 암호화해서 저장해요. 'calendar' 저장소의 Contents 읽기·쓰기 권한만 있는 GitHub 토큰이면 돼요.</small>
     </div></details>
-    <details class="fold" id="fold-mine"><summary>내 예약 <small class="fs" id="sumMine"></small></summary><div class="fbody">
-      <small style="flex-basis:100%">캘린더나 아래 배 목록에서 배를 꾹 누르면(PC는 오른쪽 클릭) 내 예약으로 표시·해제돼요. 내 예약 배가 출조 취소되면 알림, 출조 전날에도 알림을 보내요.</small>
-      <label id="mineCalAddL" hidden><input type="checkbox" id="mineCalAdd"> 내 예약을 아이폰 캘린더에 일정으로 추가</label>
-      <label id="mineCalReadL" hidden><input type="checkbox" id="mineCalRead"> 아이폰 캘린더에서 배 이름이 들어간 일정을 내 예약으로 표시</label>
-    </div></details>
-    <details class="fold" id="fold-book" hidden><summary>원클릭 예약 <small class="fs" id="sumBook"></small></summary><div class="fbody">
-      <small style="flex-basis:100%">채워 두면 날짜를 눌렀을 때 남은 자리가 있는 배 옆에 <b>예약</b> 버튼이 생겨요. 누르면 앱 안에서 선사 예약 화면이 열리고 아래 정보·인원·필수 동의가 채워져요. <b>마지막 [예약하기]는 직접</b> 눌러요. 이 정보는 이 아이폰에만 저장돼요.</small>
-      <label>예약자명 <input id="bkName" autocomplete="name" style="width:7em"></label>
-      <label>입금자명 <input id="bkDep" placeholder="다를 때만" style="width:7em"></label>
-      <label>휴대전화 <input id="bkTel" type="tel" inputmode="tel" placeholder="010-0000-0000" style="width:9.5em"></label>
-      <label>인원 <select id="bkN"></select></label>
-      <label style="flex-basis:100%">원하는 자리 번호 <input id="bkSeats" inputmode="numeric" placeholder="예: 1, 2, 20 (선상24 배만, 앞 번호부터)" style="width:16em"></label>
-      <span style="flex-basis:100%"><button type="button" id="bkSave">저장</button> <button type="button" id="bkDel">지우기</button> <small id="bkMsg"></small></span>
-      <span style="flex-basis:100%;margin-top:6px"><b>로그인해서 예약</b> <small>선사 로그인 정보를 넣어 두면 예약 화면을 열기 전에 먼저 로그인해요(회원 예약). 비밀번호는 아이폰 키체인에만 저장되고 이 화면에도 보이지 않아요. 로그인에 실패하면 비회원 예약으로 채워요.</small></span>
-      <div id="bkLogins" style="flex-basis:100%;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 8px;align-items:center"></div>
-    </div></details>
-    <details class="fold" id="fold-watch"><summary>빈자리 알림 <small class="fs" id="sumWatch"></small></summary><div class="fbody">
-    <div class="wbox" id="wBox">
-      <label class="wsw"><input type="checkbox" id="wOn"> <b>빈자리 알림</b> <span class="muted">내가 확인하지 않아도 정해 둔 간격으로 확인하고 알려줘요</span></label>
-      <div class="wform" id="wForm">
-        <label>확인 간격 <select id="wInt"><option value="30">30분</option><option value="60">1시간</option><option value="120">2시간</option><option value="180">3시간</option><option value="360">6시간</option><option value="720">12시간</option><option value="1440">24시간</option><option value="2880">48시간</option><option value="custom">직접 입력…</option></select></label>
-        <label>알림 소리 <select id="wSound"><option value="default">기본 알림음</option><option value="piano_success">피아노 멜로디</option><option value="event">차임 멜로디</option><option value="complete">완료 멜로디</option><option value="accept">딩동</option><option value="alert">경보음(길게)</option><option value="off">소리 없음</option></select> <button type="button" class="mini" id="wSoundTest">들어 보기</button></label>
-        <label id="wIntCustom" hidden><input id="wIntMin" type="number" min="10" max="10080" step="5" inputmode="numeric" style="width:6em;font:inherit;padding:3px 6px"> 분마다 <small class="muted">(10분~7일)</small></label>
-        <div id="wRules" class="wrules"></div>
-      </div>
-      <button class="btn" id="wSave" type="button"><span>알림 설정 저장</span></button>
-      <small id="wMsg" class="wmsg" role="status"></small>
-      <button class="btn ghost" id="wTest" type="button"><span>알림·깜빡임 미리보기</span></button>
-      <div id="bgBox" hidden style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
-        <b>자동 실행 시험</b> <small class="muted">단축어 자동화(앱을 열지 않고 확인)가 제대로 되는지 확인해요</small><br>
-        <button class="btn ghost" id="bgTest" type="button"><span>지금 자동 확인 한 번 해 보기</span></button>
-        <label style="display:block;margin-top:6px"><input type="checkbox" id="bgNote"> 자동 실행할 때마다 결과 알림 받기 <small class="muted">(새 자리가 없어도 '자동 확인 완료' 알림이 와요. 시험이 끝나면 꺼 두세요)</small></label>
-        <small class="muted" id="bgMsg"></small>
-      </div>
-      <small>앱을 닫아 둔 동안에도 확인하려면 단축어 앱의 '자동화'에 이 스크립트를 정해 둔 시각마다 실행하도록 넣어 두세요(그때는 이 간격 대신 자동화 시각에 확인). 홈 화면에 Scriptable 위젯을 두면 iOS가 위젯을 새로 고칠 때도 확인해요.</small>
-    </div>
-    </div></details>
+    </details>
   </div>
   <details class="fold notices" id="fold-notice" hidden><summary>선사 공지사항 <span class="nbadge" id="nBadge" hidden></span><small class="fs" id="sumNotice"></small></summary><div class="nlist" id="noticeBox"></div></details>
   <details class="fold" id="fold-meta"><summary>범례</summary><div class="meta" id="meta"></div></details>
@@ -795,8 +802,21 @@ function stamp(){
   if(!s||!s.updatedAt){el.textContent="아직 업데이트 기록이 없습니다";return}
   const f=v=>{const t=new Date(v);return isNaN(t)?"":`${t.getMonth()+1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`};
   const S=s.sources||{};const a=f(S.lukina||S.dy||s.updatedAt),b=f(S.khan||S.jeil),c=f(S.secret);
-  el.textContent=`루키나·동양 ${a}`+(b?` · 칸피싱·제일 ${b}`:"")+(c?` · 시크릿버스 ${c}`:"")+" 기준";
+  const detail=`루키나·동양 ${a}`+(b?` · 칸피싱·제일 ${b}`:"")+(c?` · 시크릿버스 ${c}`:"")+" 기준";
+  // 한 줄 요약: 마지막 확인이 얼마 전인지 + 앱을 닫아 둔 동안의 자동 확인 결과 (자세한 사이트별 시각은 눌러서)
+  const ago=v=>{const m=Math.round((Date.now()-(typeof v==="number"?v:Date.parse(v)))/60000);return!isFinite(m)?"":m<1?"방금":m<60?`${m}분 전`:m<1440?`${Math.floor(m/60)}시간 전`:`${Math.floor(m/1440)}일 전`};
+  const times=[S.lukina||S.dy||s.updatedAt,S.khan||S.jeil,S.secret].filter(Boolean).map(Date.parse).filter(isFinite);
+  const newest=Math.max(...times,Date.parse(s.updatedAt)||0),oldest=Math.min(...times),stale=Date.now()-newest>3*3600e3;
+  let h=`<b${stale?' style="color:#d9822b"':""}>마지막 확인 ${ago(newest)}</b>`;
+  if(times.length>1&&newest-oldest>3600e3)h+=` <span style="color:#d9822b">(일부 선사는 ${ago(oldest)})</span>`;
+  const B=window.__lastBg;
+  if(B&&B.at){const t=new Date(B.at),today=t.toDateString()===new Date().toDateString();
+    h+=` · 자동 확인 ${today?"오늘":`${t.getMonth()+1}/${t.getDate()}`} ${pad(t.getHours())}:${pad(t.getMinutes())} ${B.ok?(/실패/.test(B.out||"")?'<span style="color:#d9822b">일부 실패</span>':'<span style="color:#13a06e">성공</span>'):'<span style="color:#e0473a">실패</span>'}`}
+  else if(window.__inScriptable&&!window.__isPC)h+=` · <span class="muted">자동 확인 기록 없음</span>`;
+  el.dataset.d="0";el.innerHTML=h;el.title=detail+(B&&B.out?` · 자동 확인: ${B.out}`:"");
+  el.onclick=()=>{const on=el.dataset.d==="1";el.dataset.d=on?"0":"1";if(on)stamp();else el.textContent=detail+(B&&B.out?` · 자동 확인: ${B.out}`:"")};
 }
+setInterval(()=>{const e=document.getElementById("stamp");if(e&&e.dataset.d!=="1")stamp()},60000);
 // 깜빡임 리셋: 확인한 "다시 열린 자리"는 이 기기에 기억해 두고 깜빡이지 않게 함
 let ACK=new Set();try{ACK=new Set(JSON.parse(localStorage.getItem("ackReopen")||"[]"))}catch(e){}
 const saveAck=()=>{try{localStorage.setItem("ackReopen",JSON.stringify([...ACK]))}catch(e){}};
@@ -849,7 +869,7 @@ function newAlert(){
   const r=openRule();
   document.getElementById("naCount").textContent=L.length;
   document.getElementById("naTitle").textContent=`새로 열린 예약 ${L.length}곳`;
-  document.getElementById("naSub").textContent=r?"알림 설정의 '새로 열린 예약' 조건에 맞는 자리 · 눌러서 날짜로 이동":"안 열렸다가 새로 열린 자리 · 눌러서 날짜로 이동";
+  document.getElementById("naSub").textContent=r?"빈자리 알림 조건(날짜·배·어종)에 맞는 자리 · 눌러서 날짜로 이동":"안 열렸다가 새로 열린 자리 · 눌러서 날짜로 이동";
   const list=document.getElementById("naList");list.innerHTML="";
   L.slice(0,12).forEach(x=>{const b=document.createElement("button");b.type="button";const m=+x.mk.slice(5);
     b.textContent=`${m}/${x.d}(${WD[new Date(+x.mk.slice(0,4),m-1,x.d).getDay()]}) ${x.name} ${x.s}석`;
@@ -869,7 +889,7 @@ function foldSums(){
   set("sumAhead",window.__ahead?`${window.__ahead}개월 · ${window.__mode==="normal"?"보통":"빠른"} 모드`:"");
   set("sumMine",`${[...new Set([...MINE,...calOnly()])].filter(k=>{const[mk,,d]=k.split("|");return`${mk}-${pad(+d)}`>=TODAY}).length}건`);
   const w=window.__watch||{},R=w.rules||{},nm={reopen:"취소",open:"새로 열림",any:"빈자리"};
-  const on=Object.keys(nm).filter(k=>R[k]&&R[k].on).map(k=>nm[k]);
+  const on=R.any&&R.any.on?["빈자리 모두"]:(R.reopen&&R.reopen.on)||(R.open&&R.open.on)?["새로 생긴 자리만"]:[];
   set("sumWatch",w.on&&on.length?`켜짐 · ${on.join("·")}`:"꺼짐");
 }
 // 내 예약 표시/해제: 배를 꾹 누르기(아이폰) 또는 오른쪽 클릭(PC)
@@ -947,13 +967,13 @@ setTimeout(()=>{const o=window.__mineOpt||{},a=document.getElementById("mineCalA
 // 빈자리 알림으로 확인 중인 날 (켜 둔 종류 이름을 돌려줌, 없으면 ""): 백엔드 watchDays와 같은 규칙
 function watchOn(k){
   const w=window.__watch;if(!w||!w.on||!w.rules)return"";
-  const L={reopen:"취소로 다시 열린 자리",open:"새로 열린 예약",any:"빈자리 있음"},out=[];
+  const L={reopen:"새로 생긴 자리만",open:"새로 생긴 자리만",any:"조건에 맞는 빈자리 모두"},out=[];
   for(const[t,r]of Object.entries(w.rules)){if(!r||!r.on)continue;
     let hit=Array.isArray(r.days)&&r.days.includes(k);
     if(!hit&&!r.noPeriod){const from=r.from&&r.from>TODAY?r.from:TODAY;let to=r.to;
       if(!to){const x=new Date(from+"T00:00:00");x.setDate(x.getDate()+30);to=`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`}
       const dows=r.dows&&r.dows.length?r.dows:[0,1,2,3,4,5,6];hit=k>=from&&k<=to&&dows.includes(dateOf(k).getDay())}
-    if(hit&&L[t])out.push(L[t])}
+    if(hit&&L[t]&&!out.includes(L[t]))out.push(L[t])}
   return out.join("·");
 }
 function render(){syncAck();myCard();newAlert();keyRow();grid();panel();stamp();askMonth();foldSums()}
@@ -1195,7 +1215,7 @@ function drawTone(){const box=document.getElementById("toneBox");if(!box)return;
 })();
 // 자동 실행 시험 (아이폰 앱): 자동화와 같은 확인을 지금 돌려 보기 · 자동 실행 결과 알림
 if(window.__inScriptable&&!window.__isPC){
-  const $=id=>document.getElementById(id);$("bgBox").hidden=false;$("bgNote").checked=!!window.__bgNote;
+  const $=id=>document.getElementById(id);$("bgBox").hidden=false;{const f=$("fold-bgtest");if(f)f.hidden=false}$("bgNote").checked=!!window.__bgNote;
   $("bgNote").onchange=()=>{location.href="fishing://bgnote?on="+($("bgNote").checked?1:0);$("bgMsg").textContent=$("bgNote").checked?"켰어요. 이제 자동화가 돌 때마다 결과 알림이 와요.":"껐어요. 새 자리가 있을 때만 알려요."};
   $("bgTest").onclick=()=>{$("bgTest").disabled=true;$("bgMsg").textContent="확인 중… (자동화가 하는 것과 똑같이 사이트를 읽어요. 수십 초 걸릴 수 있어요)";location.href="fishing://bgtest"};
   window.__bgTestDone=out=>{$("bgTest").disabled=false;$("bgMsg").textContent="결과: "+out+" — 같은 내용의 알림도 보냈어요.";};
@@ -1223,10 +1243,21 @@ if(IN_APP){
   const chips=(el,items,set,label)=>{el.innerHTML="";items.forEach(v=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=label(v);
     b.setAttribute("aria-pressed",String(set.has(v)));b.onclick=()=>{set.has(v)?set.delete(v):set.add(v);if(!set.size)set.add(v);b.setAttribute("aria-pressed",String(set.has(v)))};el.append(b)})};
   const forms={};
-  KINDS.forEach(([k,title,desc,sw])=>{
-    const R=Object.assign({on:false,from:"",to:"",dows:[0,1,2,3,4,5,6],min:1,sp:["j","f","u"],boats:[],days:[],noPeriod:false},RULES[k]||{});
+  // 알림은 한 가지만 고름: '새로 생긴 자리만'(취소로 다시 열림 + 새로 열림) 또는 '조건에 맞는 빈자리 모두'. 조건도 한 벌.
+  // (저장할 때는 예전처럼 종류별 규칙으로 바꿔 둔다 — 아이폰·PC 확인 코드는 그대로)
+  const ron=k=>RULES[k]&&RULES[k].on;
+  let MODE=ron("any")?"all":"new";
+  const src=(ron("any")&&RULES.any)||(ron("reopen")&&RULES.reopen)||(ron("open")&&RULES.open)||RULES.any||RULES.reopen||RULES.open||{};
+  const uDays=[...new Set(Object.values(RULES).filter(r=>r&&r.on).flatMap(r=>Array.isArray(r.days)?r.days:[]))];
+  const R0={...src,days:uDays.length?uDays:(src.days||[])};
+  [["main"]].forEach(([k])=>{
+    const R=Object.assign({on:true,from:"",to:"",dows:[0,1,2,3,4,5,6],min:1,sp:["j","f","u"],boats:[],days:[],noPeriod:false},R0);
     const box=document.createElement("div");box.className="wrule";
-    box.innerHTML=`<label class="wh"><input type="checkbox" data-f="on">${sw?`<i class="sw ${sw}"></i>`:""}${title}</label><small>${desc}</small>
+    box.innerHTML=`<input type="checkbox" data-f="on" hidden checked>
+      <div class="wmode"><b>무엇을 알릴까요</b>
+        <label><input type="radio" name="wmode" value="new"> <b>새로 생긴 자리만</b> <small>지난번 확인 뒤에 취소로 다시 열렸거나 예약이 새로 열린 자리 (캘린더에서 깜빡임). 원래 열려 있던 자리는 안 알려요</small></label>
+        <label><input type="radio" name="wmode" value="all"> <b>조건에 맞는 빈자리 모두</b> <small>이미 열려 있던 자리도 처음 한 번 알려요. 한 번 알린 자리는 마감됐다 다시 열릴 때까지 다시 안 알려요</small></label></div>
+      <b style="display:block;margin-top:6px">어떤 자리를 볼까요</b>
       <div class="wbody"><label class="wsw"><input type="checkbox" data-f="per"> 기간으로 고르기</label>
       <div data-f="perbox"><label>날짜 <input type="date" data-f="from"> ~ <input type="date" data-f="to"></label><small>시작을 비우면 오늘부터, 끝을 비우면 시작일부터 30일</small>
       <div class="wrow"><span>요일</span><div class="chips" data-f="dows"></div></div></div>
@@ -1243,7 +1274,8 @@ if(IN_APP){
     q("on").checked=!!R.on;q("from").value=from0;q("to").value=R.to&&R.to>=from0?R.to:"";
     q("from").min=TODAY;q("to").min=from0;
     q("from").onchange=()=>{if(!q("from").value||q("from").value<TODAY)q("from").value=TODAY;q("to").min=q("from").value;if(q("to").value&&q("to").value<q("from").value)q("to").value=""};
-    const body=box.querySelector(".wbody");body.hidden=!R.on;q("on").onchange=()=>{body.hidden=!q("on").checked};
+    q("on").checked=true;
+    box.querySelectorAll('input[name="wmode"]').forEach(r=>{r.checked=r.value===MODE;r.onchange=()=>{if(r.checked)MODE=r.value}});
     for(let n=1;n<=10;n++){const o=document.createElement("option");o.value=n;o.textContent=n+"석";q("min").append(o)}q("min").value=String(R.min||1);
     const F={dows:new Set(R.dows&&R.dows.length?R.dows:[0,1,2,3,4,5,6]),sp:new Set(R.sp&&R.sp.length?R.sp:["j","f","u"]),boats:new Set(R.boats&&R.boats.length?R.boats:allBoats)};
     chips(q("dows"),[1,2,3,4,5,6,0],F.dows,v=>WD[v]);chips(q("sp"),["j","f","u"],F.sp,v=>SP[v]);
@@ -1280,14 +1312,13 @@ if(IN_APP){
       location.href="fishing://testnote?d="+encodeURIComponent(JSON.stringify(lines))},300);
   };
   $("wSave").onclick=()=>{
-    const rules={};KINDS.forEach(([k])=>{rules[k]=forms[k]()});
-    const empty=KINDS.find(([k])=>rules[k].on&&rules[k].noPeriod&&!rules[k].days.length);
-    if(empty){wmsg(`'${empty[1]}'은 기간을 껐는데 고른 날이 없어요. 날짜를 고르거나 기간을 켜 주세요.`);return}
+    const c=forms.main();
+    if(c.noPeriod&&!c.days.length){wmsg("기간을 껐는데 고른 날이 없어요. 날짜를 고르거나 기간을 켜 주세요.");return}
+    const rules={reopen:{...c,on:MODE==="new"},open:{...c,on:MODE==="new"},any:{...c,on:MODE==="all"}};
     const ivOf=()=>{if($("wInt").value!=="custom")return +$("wInt").value;const n=Math.round(+$("wIntMin").value);return Number.isFinite(n)&&n>0?Math.min(10080,Math.max(10,n)):60};
     const cfg={on:$("wOn").checked,interval:ivOf(),sound:$("wSound").value,rules};$("wIntMin").value=cfg.interval;
     window.__watch=cfg;syncTouch("watch");render();location.href="fishing://watch?cfg="+encodeURIComponent(JSON.stringify(cfg));
-    const nd=KINDS.filter(([k])=>rules[k].on).map(([k,t])=>`${t}${rules[k].days.length?` · 고른 날 ${rules[k].days.length}일`:""}${rules[k].noPeriod?"":" · 기간"}`);
-    wmsg(cfg.on?`저장했어요. ${nd.length?nd.join(" / "):"켜 둔 알림 종류가 없어요"}`:"저장했어요 (빈자리 알림 꺼짐)");
+    wmsg(cfg.on?`저장했어요. ${MODE==="all"?"조건에 맞는 빈자리 모두":"새로 생긴 자리만"}${c.noPeriod?"":" · 기간"}${c.days.length?` · 고른 날 ${c.days.length}일`:""}`:"저장했어요 (빈자리 알림 꺼짐)");
   };
 }
 if(!IN_APP){
