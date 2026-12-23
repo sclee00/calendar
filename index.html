@@ -508,12 +508,17 @@ const flagCls=r=>(r.re?" reopen":r.nw?" fresh":"")+(isMine(r.mk,r.b.name,r.d)?" 
 // ── 내 예약: 직접 표시(★) + 아이폰 캘린더에서 읽은 일정(배 이름이 들어간 일정) ──
 let MINE=new Set();try{MINE=new Set(window.__mine||(window.__settings&&window.__settings.mine)||JSON.parse(localStorage.getItem("mine")||"[]"))}catch(e){}
 const MINE_CAL=new Set(window.__mineCal||[]);
-const isMine=(mk,name,d)=>MINE.has(`${mk}|${name}|${d}`)||MINE_CAL.has(`${mk}|${name}|${d}`);
+// 같은 출조(같은 날 · 배 이름 바탕이 같음, 예: 루키나 2호 ↔ 루키나호)는 앱에 표시한 쪽 하나만
+const tripBase=n=>String(n||"").replace(/\s+/g,"").replace(/\d+/g,"").replace(/호$/,"");
+const sameTrip=(a,b)=>{const[ma,na,da]=a.split("|"),[mb,nb,db]=b.split("|");return ma===mb&&+da===+db&&tripBase(na)===tripBase(nb)};
+const isMine=(mk,name,d)=>{const k=`${mk}|${name}|${d}`;return MINE.has(k)||(MINE_CAL.has(k)&&![...MINE].some(m=>sameTrip(m,k)))};
+const calOnly=()=>[...MINE_CAL].filter(c=>!MINE.has(c)&&![...MINE].some(m=>sameTrip(m,c)));
+
 function saveMine(changed,on){syncTouch("mine");try{localStorage.setItem("mine",JSON.stringify([...MINE]))}catch(e){}
   if(IN_APP)location.href="fishing://mine?list="+encodeURIComponent(JSON.stringify([...MINE]))+"&key="+encodeURIComponent(changed||"")+"&on="+(on?1:0)}
 function toggleMine(k){const on=!MINE.has(k);on?MINE.add(k):MINE.delete(k);saveMine(k,on);render()}
 function myCard(){
-  const box=document.getElementById("myCard");const all=[...new Set([...MINE,...MINE_CAL])].map(k=>{const[mk,name,d]=k.split("|");return{k,mk,name,d:+d}})
+  const box=document.getElementById("myCard");const all=[...new Set([...MINE,...calOnly()])].map(k=>{const[mk,name,d]=k.split("|");return{k,mk,name,d:+d}})
     .filter(x=>`${x.mk}-${pad(x.d)}`>=TODAY).sort((a,b)=>(a.mk+pad(a.d)).localeCompare(b.mk+pad(b.d)));
   box.hidden=!all.length;if(!all.length)return;
   const t0=new Date(TODAY+"T00:00:00");
@@ -852,7 +857,7 @@ function foldSums(){
   const sitesOn=Object.keys(SITE_LABEL).filter(u=>BOATS.some(b=>b.u===u&&st.on.has(b.id))).length;
   set("sumBar",`사이트 ${sitesOn}/${Object.keys(SITE_LABEL).length} · 배 ${BOATS.filter(b=>st.on.has(b.id)).length}/${BOATS.length} · 어종 ${st.sp.size}/3`+(st.only?" · 자리 있는 배만":""));
   set("sumAhead",window.__ahead?`${window.__ahead}개월 · ${window.__mode==="normal"?"보통":"빠른"} 모드`:"");
-  set("sumMine",`${[...new Set([...MINE,...MINE_CAL])].filter(k=>{const[mk,,d]=k.split("|");return`${mk}-${pad(+d)}`>=TODAY}).length}건`);
+  set("sumMine",`${[...new Set([...MINE,...calOnly()])].filter(k=>{const[mk,,d]=k.split("|");return`${mk}-${pad(+d)}`>=TODAY}).length}건`);
   const w=window.__watch||{},R=w.rules||{},nm={reopen:"취소",open:"새로 열림",any:"빈자리"};
   const on=Object.keys(nm).filter(k=>R[k]&&R[k].on).map(k=>nm[k]);
   set("sumWatch",w.on&&on.length?`켜짐 · ${on.join("·")}`:"꺼짐");
@@ -927,7 +932,7 @@ document.addEventListener("contextmenu",e=>{const t=e.target.closest&&e.target.c
 window.__setMineCal=keys=>{MINE_CAL.clear();(keys||[]).forEach(k=>MINE_CAL.add(k));render()};
 setTimeout(()=>{const o=window.__mineOpt||{},a=document.getElementById("mineCalAdd"),r=document.getElementById("mineCalRead");
   if(IN_APP&&!window.__isPC){document.getElementById("mineCalAddL").hidden=false;document.getElementById("mineCalReadL").hidden=false}
-  a.checked=!!o.add;r.checked=o.read!==false; // 캘린더에서 읽기는 기본 켜짐
+  a.checked=o.add!==false;r.checked=o.read!==false; // 캘린더에 추가·캘린더에서 읽기 모두 기본 켜짐
   const send=()=>{if(IN_APP)location.href="fishing://minecal?add="+(a.checked?1:0)+"&read="+(r.checked?1:0)};a.onchange=send;r.onchange=send},0);
 function render(){syncAck();myCard();newAlert();keyRow();grid();panel();stamp();askMonth();foldSums()}
 // 선사 공지사항 (앱·PC가 확인해서 넣어 줌): sites=[{label,items:[{title,url,isNew}],error}]

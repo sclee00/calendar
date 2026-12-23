@@ -829,14 +829,23 @@ async function watch() {
 // 키 형식 "YYYY-MM|배 이름|일". 직접 표시한 것(settings.mine) + 아이폰 캘린더에서 읽은 것
 const MINE_TAG = (k) => `[fishing:${k}]`;
 const keyDate = (k) => { const [mk, , d] = k.split("|"); return new Date(+mk.slice(0, 4), +mk.slice(5) - 1, +d); };
+// 같은 출조인지: 날짜가 같고 배 이름의 바탕(띄어쓰기·숫자·'호' 뺀 것)이 같으면 같은 출조로 본다 (예: 루키나 2호 ↔ 루키나호)
+const tripBase = (n) => String(n || "").replace(/\s+/g, "").replace(/\d+/g, "").replace(/호$/, "");
+const sameTrip = (a, b) => { const [ma, na, da] = a.split("|"), [mb, nb, db] = b.split("|"); return ma === mb && +da === +db && tripBase(na) === tripBase(nb); };
 async function calFind(k) {
   const s0 = keyDate(k), e0 = new Date(s0.getTime() + 864e5);
   const evs = await CalendarEvent.between(s0, e0);
   return evs.find((x) => (x.notes || "").includes(MINE_TAG(k)));
 }
+// 그날 캘린더(구글 등)에 이미 그 배 일정이 있으면 그것을 돌려줌 — 또 넣지 않게
+async function calHasTrip(k) {
+  const s0 = keyDate(k), e0 = new Date(s0.getTime() + 864e5), base = tripBase(k.split("|")[1]);
+  const evs = await CalendarEvent.between(s0, e0);
+  return evs.find((x) => (x.notes || "").includes(MINE_TAG(k)) || (base && String(x.title || "").replace(/\s+/g, "").includes(base)));
+}
 async function calAdd(k) {
   try {
-    if (await calFind(k)) return;
+    if (await calHasTrip(k)) return;
     const [, name] = k.split("|");
     const e = new CalendarEvent();
     e.title = `🎣 ${name} 출조`;
@@ -868,7 +877,17 @@ async function calRead() {
 }
 function mineKeys(settings, calKeys) {
   const calOn = !settings.mineCal || settings.mineCal.read !== false;
-  return [...new Set([...(settings.mine || []), ...(calOn ? (calKeys || settings.mineCalKeys || []) : [])])];
+  const mine = settings.mine || [];
+  const cal = (calOn ? (calKeys || settings.mineCalKeys || []) : []).filter((c) => !mine.some((m) => sameTrip(m, c))); // 같은 출조는 한 번만
+  return [...new Set([...mine, ...cal])];
+}
+const calAddOn = (settings) => !settings.mineCal || settings.mineCal.add !== false; // 캘린더에 추가: 기본 켜짐
+// 앱의 내 예약 → 캘린더 (아직 없는 것만, 오늘 이후)
+async function calPushMine() {
+  const st = loadSettings();
+  if (!calAddOn(st)) return;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  for (const k of st.mine || []) if (keyDate(k) >= today) await calAdd(k);
 }
 // 내 예약 배가 이번 확인에서 '출조 취소'로 바뀐 것
 function mineCancelled(oldData, newData, keys) {
@@ -1463,7 +1482,7 @@ async function main(wv, say, wvClosed) {
         const list = JSON.parse(q("list") || "[]"), key = q("key"), on = q("on") === "1";
         const cur = loadSettings();
         saveSettings({ ...cur, mine: list });
-        if (key && cur.mineCal && cur.mineCal.add) (on ? calAdd(key) : calRemove(key)).then(() => js(`__setChecking(false, ${JSON.stringify(on ? "내 예약으로 표시하고 아이폰 캘린더에 추가했어요." : "내 예약을 해제하고 캘린더 일정도 지웠어요.")})`));
+        if (key && calAddOn(cur)) (on ? calAdd(key) : calRemove(key)).then(() => js(`__setChecking(false, ${JSON.stringify(on ? "내 예약으로 표시하고 아이폰 캘린더에 추가했어요." : "내 예약을 해제하고 캘린더 일정도 지웠어요.")})`));
       } catch (e) {}
       return false;
     }
@@ -1508,7 +1527,7 @@ async function main(wv, say, wvClosed) {
       const add = /add=1/.test(u), read = /read=1/.test(u), cur = loadSettings();
       saveSettings({ ...cur, mineCal: { add, read } });
       (async () => {
-        if (add && !(cur.mineCal && cur.mineCal.add)) for (const k of cur.mine || []) await calAdd(k);
+        if (add && !calAddOn(cur)) await calPushMine();
         let ck = [];
         if (read) ck = await calRead();
         saveSettings({ ...loadSettings(), mineCalKeys: ck });
@@ -1620,7 +1639,9 @@ async function main(wv, say, wvClosed) {
     first.forEach(([y, m]) => checked.add(ymKey(y, m)));
     await js(`window.__checked=${JSON.stringify([...checked])};__setChecking(false, ${JSON.stringify("최근 확인 결과입니다. 새로 확인하려면 '지금 확인'을 누르세요.")})`);
   } else want(first);
-  if (calOn) calRead().then(async (ck) => {
+  // 캘린더(구글 등) ↔ 내 예약: 앱에만 있는 건 캘린더에 넣고, 캘린더에만 있는 건 앱에 보임
+  (async () => { try { await calPushMine(); } catch (e) {} })().then(() => calOn ? calRead() : null).then(async (ck) => {
+    if (!ck) return;
     saveSettings({ ...loadSettings(), mineCalKeys: ck });
     await js(`__setMineCal(${JSON.stringify(ck)})`);
   });
