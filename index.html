@@ -811,7 +811,7 @@ function stamp(){
   if(times.length>1&&newest-oldest>3600e3)h+=` <span style="color:#d9822b">(일부 선사는 ${ago(oldest)})</span>`;
   const B=window.__lastBg;
   if(B&&B.at){const t=new Date(B.at),today=t.toDateString()===new Date().toDateString();
-    h+=` · 자동 확인 ${today?"오늘":`${t.getMonth()+1}/${t.getDate()}`} ${pad(t.getHours())}:${pad(t.getMinutes())} ${B.ok?(/실패/.test(B.out||"")?'<span style="color:#d9822b">일부 실패</span>':'<span style="color:#13a06e">성공</span>'):'<span style="color:#e0473a">실패</span>'}`}
+    h+=` · 자동 확인 ${today?"오늘":`${t.getMonth()+1}/${t.getDate()}`} ${pad(t.getHours())}:${pad(t.getMinutes())} ${B.ok===null?'<span style="color:#e0473a">중간에 끊김</span>':B.partial?'<span style="color:#d9822b">알림만 확인(전체 확인은 중간에 끊김)</span>':B.ok?(/실패/.test(B.out||"")?'<span style="color:#d9822b">일부 실패</span>':'<span style="color:#13a06e">성공</span>'):'<span style="color:#e0473a">실패</span>'}`}
   else if(window.__inScriptable&&!window.__isPC)h+=` · <span class="muted">자동 확인 기록 없음</span>`;
   el.dataset.d="0";el.innerHTML=h;el.title=detail+(B&&B.out?` · 자동 확인: ${B.out}`:"");
   el.onclick=()=>{const on=el.dataset.d==="1";el.dataset.d=on?"0":"1";if(on)stamp();else el.textContent=detail+(B&&B.out?` · 자동 확인: ${B.out}`:"")};

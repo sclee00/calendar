@@ -919,6 +919,12 @@ async function notifyMine(cancelled, settings) {
 
 async function backgroundCheck() {
   const settings = loadSettings();
+  // 빈자리 알림이 켜져 있으면 알림부터 먼저 확인해서 보낸다 (iOS가 뒤에서 실행하는 시간을 짧게 끊어도 알림은 나가게)
+  let first = "";
+  if (settings.watch && settings.watch.on) {
+    try { first = await watch(); } catch (e) { first = "알림 확인 오류"; }
+    saveSettings({ ...loadSettings(), lastBg: { at: new Date().toISOString(), ok: true, out: "빈자리 알림 확인 · " + first + " (캘린더 전체 확인 중…)", partial: 1 } });
+  }
   const ahead = Number.isInteger(settings.ahead) && settings.ahead >= 1 && settings.ahead <= 12 ? settings.ahead : 1;
   const list = monthsAhead().slice(0, ahead);
   let old = fm.fileExists(CACHE) ? JSON.parse(fm.readString(CACHE)) : null;
@@ -938,7 +944,7 @@ async function backgroundCheck() {
   try { await upload(data); } catch (e) {}
   let out = `${list.map(([, m]) => m + "월").join("·")} 확인` + (errors.length ? ` (일부 실패 ${errors.length}곳)` : "");
   if (settings.watch && settings.watch.on) {
-    try { out += " · " + (await watch()); } catch (e) { out += " · 알림 확인 오류"; }
+    out += " · " + first;
   } else {
     const items = [...data.reopened.map((x) => "취소로 다시 열림 · " + x), ...(data.opened || []).map((x) => "새로 열림 · " + x)];
     if (items.length) {
@@ -1181,6 +1187,8 @@ async function run() {
   if (!config.runsInWidget && !config.runsInApp) {
     // 단축어 자동화(앱을 열지 않고 실행): 캘린더 결과를 새로 받아 두고, 알림 조건도 확인
     let out = "";
+    // 시작했다는 기록부터 남긴다: 끝 기록이 없으면 iOS가 중간에 끊은 것
+    try { saveSettings({ ...loadSettings(), lastBg: { at: new Date().toISOString(), ok: null, out: "시작함 — 끝나지 못했어요(iOS가 중간에 끊었을 수 있어요)" } }); } catch (e) {}
     try { out = await backgroundCheck(); } catch (e) { out = "오류: " + e.message; }
     try { saveSettings({ ...loadSettings(), lastBg: { at: new Date().toISOString(), ok: !/^오류/.test(out), out: String(out).slice(0, 200) } }); } catch (e) {} // 앱 맨 위 '자동 확인' 줄에 보임
     if (loadSettings().bgNote) { // 시험용: 자동 실행할 때마다 결과를 알림으로
