@@ -281,7 +281,7 @@ window.__fishParse = function (kind, html, y, m) {
   const spc = ${classifySpecies.toString()};
   const stc = t => { t = sq(t); const mm = t.match(/남은자리(\\d+)/); if (mm) return +mm[1]; if (/예약마감|예약완료|마감/.test(t)) return 0; if (/기상|취소|점검|휴무|휴항/.test(t)) return "x"; return null; };
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const rows = []; let found = 0;
+  const rows = []; let found = 0, days = 0; // days: 읽은 날짜 칸 수 (배 일정이 없어도 날짜 칸이 있으면 사이트는 정상)
   if (kind === "ss") {
     doc.querySelectorAll('table[class^="ship_unit"]').forEach(t => {
       const name = norm(t.querySelector(".ship_info .title")?.textContent || "");
@@ -295,7 +295,7 @@ window.__fishParse = function (kind, html, y, m) {
   } else {
     let day = null;
     doc.querySelectorAll("tr").forEach(r => {
-      const a = r.querySelector("a[name]"); if (a && /^\\d{8}$/.test(a.name)) { day = a.name; return; }
+      const a = r.querySelector("a[name]"); if (a && /^\\d{8}$/.test(a.name)) { day = a.name; if (+a.name.slice(4, 6) === m) days++; return; }
       const tds = [...r.children].filter(c => c.tagName === "TD");
       if (!day || tds.length < 3 || !tds[0].querySelector("span")) return;
       const name = norm(tds[0].textContent.replace(/예약하기/, "")); if (!name) return;
@@ -314,7 +314,7 @@ window.__fishParse = function (kind, html, y, m) {
       rows.push([dd, name, st, sp0, null, kind === "bus" ? fishLabel(kind2 || tds[1].textContent) : "", ims]); found++;
     });
   }
-  return { rows, found };
+  return { rows, found, days };
 };
 true;`;
 
@@ -330,7 +330,7 @@ async function scrapeSite(parser, site, monthList, progress, ocr) {
     if (fn) { b.fn = b.fn || Array(L).fill(""); b.fn[d - 1] = fn; } // 시크릿 버스: 설명에서 뽑은 어종 이름
   };
   const parse = (html, y, m) => parser(site.kind, html, y, m);
-  let seen = false;
+  let seen = false, daysSeen = 0;
   for (const [y, m] of monthList) {
     await progress(`${site.host} ${m}월`);
     if (site.kind === "ss") {
@@ -344,7 +344,7 @@ async function scrapeSite(parser, site, monthList, progress, ocr) {
           { const st = site.step || 4, e = Math.min(daysIn(y, m), d + st - 1); let all = true; for (let x = d; x <= e; x++) if (!isBlocked(y, m, x)) { all = false; break; } if (all) continue; } // 이 페이지의 날이 모두 출조불가면 읽지 않음
         const res = await parse(await get(`https://${site.host}/index.php?mid=bk&year=${y}&month=${pad(m)}&day=${pad(d)}`), y, m);
         res.rows.forEach(([dd, n, s, sp, , fn, ims]) => { put(y, m, dd, n, s, sp, null, fn); if (sp === "u" && ims && ims.length) need.push([ymKey(y, m), n, dd, ims]); });
-        found += res.found;
+        found += res.found; daysSeen += res.days || 0;
       }
       if (found) seen = true; else if (seen) break;
     }
@@ -366,7 +366,8 @@ async function scrapeSite(parser, site, monthList, progress, ocr) {
   for (const k in out) for (const n in out[k]) out[k][n].sp = out[k][n].sp.join("");
   // 이번 달을 확인했는데 배가 하나도 없으면 사이트 문제로 보고 이전 값을 유지
   const cur = ymKey(...monthsAhead()[0]);
-  if (!Object.keys(out).length && monthList.some(([y, m]) => ymKey(y, m) === cur)) throw new Error("읽은 배가 없음");
+  // 칸피싱·제일 방식: 날짜 칸은 있는데 배 일정만 비면 '열린 출조 없음'(비수기)으로 보고 오류로 치지 않음
+    if (!Object.keys(out).length && monthList.some(([y, m]) => ymKey(y, m) === cur) && !(site.kind !== "ss" && daysSeen > 0)) throw new Error(site.kind !== "ss" ? "읽은 배가 없음(예약 화면 구조가 바뀌었을 수 있음)" : "읽은 배가 없음");
   return out;
 }
 
@@ -497,7 +498,7 @@ function regexParse(kind, html, y, m) {
   const norm = (s) => { s = sq(s).replace(/\(.*$/, ""); return KEEP.find((k) => s === sq(k) || s.startsWith(sq(k))) || null; };
   const spc = classifySpecies;
   const stc = (t) => { t = sq(t); const mm = t.match(/남은자리(\d+)/); if (mm) return +mm[1]; if (/예약마감|예약완료|마감/.test(t)) return 0; if (/기상|취소|점검|휴무|휴항/.test(t)) return "x"; return null; };
-  const rows = []; let found = 0;
+  const rows = []; let found = 0, days = 0; // days: 읽은 날짜 칸 수 (배 일정이 없어도 날짜 칸이 있으면 사이트는 정상)
   if (kind === "ss") {
     html.split(/<table[^>]+class="ship_unit/).slice(1).forEach((c) => {
       const name = norm(strip((c.match(/class="title"[^>]*>([\s\S]*?)<\/div>/) || [])[1]));
@@ -514,6 +515,7 @@ function regexParse(kind, html, y, m) {
     for (let i = 1; i < parts.length; i += 2) {
       const day = parts[i], sec = parts[i + 1] || "";
       if (+day.slice(4, 6) !== m) continue;
+      days++;
       const spans = [...sec.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((x) => ({ i: x.index, name: norm(strip(x[1])) })).filter((x) => x.name);
       spans.forEach((sp, j) => {
         const seg = sec.slice(sp.i, j + 1 < spans.length ? spans[j + 1].i : sec.length);
@@ -530,7 +532,7 @@ function regexParse(kind, html, y, m) {
       });
     }
   }
-  return { rows, found };
+  return { rows, found, days };
 }
 
 async function makeParser() {
